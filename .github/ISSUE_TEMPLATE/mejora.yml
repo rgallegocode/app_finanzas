@@ -1,0 +1,21 @@
+name: Propuesta de mejora
+description: Ideas para hacer la app más útil
+labels: [mejora]
+body:
+  - type: markdown
+    attributes:
+      value: La app prioriza simplicidad y velocidad. Quedan fuera de alcance ingresos, cuentas bancarias, cuentas compartidas, multimoneda y analítica.
+  - type: textarea
+    id: problema
+    attributes:
+      label: ¿Qué problema resolvería?
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: ¿Cómo te lo imaginas?
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas que has considerado

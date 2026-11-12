@@ -1,0 +1,58 @@
+import { Cloud, CloudAlert, CloudOff, CloudUpload, RefreshCw } from 'lucide-react';
+import { t } from '../app/config';
+import { useSyncState } from '../app/data';
+import { useSession } from '../app/session';
+import { useToast } from '../app/toast';
+
+/** Estado discreto: sincronizado / pendiente (n) / sin conexión / volver a conectar. */
+export function SyncIndicator() {
+  const { engine, reconnect } = useSession();
+  const state = useSyncState(engine);
+  const toast = useToast();
+  if (!engine) return null;
+
+  if (state.status === 'needsAuth') {
+    return (
+      <button
+        type="button"
+        className="btn btn-small btn-warning"
+        onClick={() => reconnect().catch(() => toast(t('sync.reconnectFailed')))}
+      >
+        <RefreshCw size={16} aria-hidden /> {t('sync.reconnect')}
+      </button>
+    );
+  }
+
+  let Icon = Cloud;
+  let label = t('sync.synced');
+  let cls = 'ok';
+  if (state.status === 'offline') {
+    Icon = CloudOff;
+    label = state.pending > 0 ? t('sync.offlinePending', { n: state.pending }) : t('sync.offline');
+    cls = 'muted';
+  } else if (state.status === 'error') {
+    Icon = CloudAlert;
+    label = t('sync.error');
+    cls = 'warn';
+  } else if (state.pending > 0 || state.status === 'syncing') {
+    Icon = state.status === 'syncing' ? RefreshCw : CloudUpload;
+    label = state.pending > 0 ? t('sync.pending', { n: state.pending }) : t('sync.syncing');
+    cls = 'muted';
+  } else if (state.status === 'idle') {
+    label = t('sync.syncing');
+    cls = 'muted';
+  }
+
+  return (
+    <button
+      type="button"
+      className={`sync-pill sync-${cls}`}
+      title={state.error ?? label}
+      onClick={() => void engine.sync()}
+      aria-label={`${label}. ${t('sync.retry')}`}
+    >
+      <Icon size={16} aria-hidden className={state.status === 'syncing' ? 'spin' : undefined} />
+      <span>{label}</span>
+    </button>
+  );
+}

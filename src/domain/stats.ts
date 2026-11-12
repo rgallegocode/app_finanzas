@@ -1,0 +1,107 @@
+import { addDays } from '../lib/dates';
+import type { Budget, Category, Cents, Expense, ISODate } from './types';
+
+export function sumAmounts(items: { amount: Cents }[]): Cents {
+  return items.reduce((s, e) => s + e.amount, 0);
+}
+
+export function totalsByCategory(expenses: Expense[]): Map<string, Cents> {
+  const map = new Map<string, Cents>();
+  for (const e of expenses) map.set(e.categoryId, (map.get(e.categoryId) ?? 0) + e.amount);
+  return map;
+}
+
+/** Gastos agrupados por día, del más reciente al más antiguo. */
+export function groupByDay(
+  expenses: Expense[],
+): { date: ISODate; items: Expense[]; total: Cents }[] {
+  const sorted = [...expenses].sort(
+    (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+  );
+  const groups: { date: ISODate; items: Expense[]; total: Cents }[] = [];
+  for (const e of sorted) {
+    const last = groups[groups.length - 1];
+    if (last && last.date === e.date) {
+      last.items.push(e);
+      last.total += e.amount;
+    } else groups.push({ date: e.date, items: [e], total: e.amount });
+  }
+  return groups;
+}
+
+/**
+ * Categorías ordenadas por uso en los últimos `days` días (las más usadas primero).
+ * En caso de empate se respeta el orden configurado por el usuario.
+ */
+export function categoriesByUsage(
+  categories: Category[],
+  expenses: Expense[],
+  today: ISODate,
+  days = 90,
+): Category[] {
+  const since = addDays(today, -days);
+  const counts = new Map<string, number>();
+  for (const e of expenses) {
+    if (e.date >= since && !e.recurringId)
+      counts.set(e.categoryId, (counts.get(e.categoryId) ?? 0) + 1);
+  }
+  return [...categories].sort(
+    (a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || a.order - b.order,
+  );
+}
+
+export type BudgetStatus = 'ok' | 'warning' | 'over';
+
+export interface BudgetLine {
+  category: Category;
+  budget: Cents | null;
+  spent: Cents;
+  remaining: Cents | null;
+  /** gastado / presupuesto; null si no hay presupuesto. */
+  ratio: number | null;
+  status: BudgetStatus;
+}
+
+/** Verde por debajo del 75 %, ámbar entre 75 % y 100 %, rojo por encima del 100 %. */
+export function budgetStatus(spent: Cents, budget: Cents): BudgetStatus {
+  if (budget <= 0) return spent > 0 ? 'over' : 'ok';
+  const ratio = spent / budget;
+  if (ratio > 1) return 'over';
+  if (ratio >= 0.75) return 'warning';
+  return 'ok';
+}
+
+export function budgetLines(
+  categories: Category[],
+  budgets: Budget[],
+  monthExpenses: Expense[],
+): BudgetLine[] {
+  const spentBy = totalsByCategory(monthExpenses);
+  const budgetBy = new Map(budgets.map((b) => [b.categoryId, b.amount]));
+  return [...categories]
+    .sort((a, b) => a.order - b.order)
+    .map((category) => {
+      const spent = spentBy.get(category.id) ?? 0;
+      const budget = budgetBy.get(category.id) ?? null;
+      return {
+        category,
+        spent,
+        budget,
+        remaining: budget === null ? null : budget - spent,
+        ratio: budget === null ? null : budget > 0 ? spent / budget : null,
+        status: budget === null ? 'ok' : budgetStatus(spent, budget),
+      };
+    });
+}
+
+export function budgetSummary(budgets: Budget[], monthExpenses: Expense[]) {
+  const budgeted = sumAmounts(budgets);
+  const spent = sumAmounts(monthExpenses);
+  return {
+    budgeted,
+    spent,
+    remaining: budgeted - spent,
+    ratio: budgeted > 0 ? spent / budgeted : null,
+    status: budgetStatus(spent, budgeted),
+  };
+}

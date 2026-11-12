@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import type { Expense, Recurring } from '../domain/types';
+import {
+  columnLetter,
+  dataRange,
+  expensesSchema,
+  firstRowOfRange,
+  recurringSchema,
+  rowRange,
+} from './sheetSchema';
+
+const gasto: Expense = {
+  id: '6f1c',
+  date: '2026-11-12',
+  amount: 1250,
+  categoryId: 'cafes',
+  note: 'Con Ana',
+  recurringId: '',
+  createdAt: '2026-11-12T08:00:00.000Z',
+  updatedAt: '2026-11-12T08:00:00.000Z',
+  deleted: false,
+};
+
+describe('codec de filas', () => {
+  it('ida y vuelta de un gasto', () => {
+    const row = expensesSchema.toRow(gasto);
+    expect(row[2]).toBe(12.5);
+    expect(expensesSchema.fromRow(row)).toEqual(gasto);
+  });
+
+  it('lee importes con coma y fechas como número de serie (editadas a mano en Sheets)', () => {
+    const e = expensesSchema.fromRow(['x', 46338, '3,2', 'cafes', '', '', '', '', 'sí']);
+    expect(e).toMatchObject({ date: '2026-11-12', amount: 320, deleted: true });
+  });
+
+  it('no pierde céntimos por coma flotante', () => {
+    expect(expensesSchema.fromRow(expensesSchema.toRow({ ...gasto, amount: 1999 }))?.amount).toBe(
+      1999,
+    );
+    expect(expensesSchema.fromRow(['x', '2026-11-12', 0.29])?.amount).toBe(29);
+  });
+
+  it('ignora filas vacías', () => {
+    expect(expensesSchema.fromRow([])).toBeNull();
+  });
+
+  it('recurrentes: frecuencia y activo en español', () => {
+    const r: Recurring = {
+      id: 'spotify',
+      name: 'Spotify',
+      amount: 1199,
+      categoryId: 'suscripciones',
+      frequency: 'yearly',
+      chargeDay: 3,
+      startDate: '2026-02-03',
+      active: false,
+      generateFrom: '2026-02-01',
+      updatedAt: 't',
+      deleted: false,
+    };
+    const row = recurringSchema.toRow(r);
+    expect(row[4]).toBe('anual');
+    expect(row[7]).toBe('no');
+    expect(recurringSchema.fromRow(row)).toEqual(r);
+  });
+});
+
+describe('rangos A1', () => {
+  it('letras de columna', () => {
+    expect(columnLetter(1)).toBe('A');
+    expect(columnLetter(9)).toBe('I');
+    expect(columnLetter(27)).toBe('AA');
+  });
+  it('rangos de fila y de datos', () => {
+    expect(rowRange(expensesSchema, 7)).toBe("'Gastos'!A7:I7");
+    expect(dataRange(expensesSchema)).toBe("'Gastos'!A2:I");
+    expect(firstRowOfRange("'Gastos'!A12:I14")).toBe(12);
+    expect(firstRowOfRange('Gastos!A3:I3')).toBe(3);
+  });
+});

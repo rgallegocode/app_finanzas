@@ -1,0 +1,248 @@
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it } from 'vitest';
+import { FinanzasDB } from '../data/db';
+import { addExpense, deleteExpense, updateExpense } from '../data/repo';
+import type { Expense, Recurring } from '../domain/types';
+import { SyncEngine } from './engine';
+import { FakeSpreadsheetStore } from './fakeClient';
+import { expensesSchema } from './sheetSchema';
+
+let n = 0;
+const dbs: FinanzasDB[] = [];
+function device(
+  store: FakeSpreadsheetStore,
+  opts: { today?: string; offline?: () => boolean; account?: { id: string; email: string } } = {},
+) {
+  const db = new FinanzasDB(`test-${++n}`, true);
+  dbs.push(db);
+  const engine = new SyncEngine(db, store.client(opts.account, { offline: opts.offline }), {
+    today: () => opts.today ?? '2026-11-12',
+  });
+  return { db, engine };
+}
+
+afterEach(async () => {
+  for (const db of dbs.splice(0)) {
+    db.close();
+    await db.delete();
+  }
+});
+
+const live = async (db: FinanzasDB) => (await db.expenses.toArray()).filter((e) => !e.deleted);
+const sheetExpenses = (store: FakeSpreadsheetStore) =>
+  store
+    .rows('expenses')
+    .map((r) => expensesSchema.fromRow(r))
+    .filter((e): e is Expense => !!e);
+const tick = () => new Promise((r) => setTimeout(r, 5));
+
+const alquiler: Recurring = {
+  id: 'alquiler',
+  name: 'Alquiler',
+  amount: 75000,
+  categoryId: 'vivienda',
+  frequency: 'monthly',
+  chargeDay: 1,
+  startDate: '2026-01-01',
+  generateFrom: '2026-08-01',
+  active: true,
+  updatedAt: '2026-08-01T10:00:00.000Z',
+  deleted: false,
+};
+
+describe('SyncEngine', () => {
+  it('primer dispositivo crea la hoja y sube categorías y gastos; el segundo la encuentra y descarga', async () => {
+    const store = new FakeSpreadsheetStore();
+    const a = device(store);
+    await addExpense(a.db, { date: '2026-11-12', amount: 320, categoryId: 'cafes', note: 'Café' });
+    await a.engine.sync();
+
+    expect(store.spreadsheets.size).toBe(1);
+    expect(store.rows('categories')).toHaveLength(10);
+    expect(sheetExpenses(store).map((e) => e.amount)).toEqual([320]);
+    expect(a.engine.getState()).toMatchObject({ status: 'synced', pending: 0 });
+
+    const b = device(store);
+    await b.engine.sync();
+    expect(store.spreadsheets.size).toBe(1); // no crea otra hoja
+    expect((await live(b.db)).map((e) => e.note)).toEqual(['Café']);
+  });
+
+  it('las ediciones y los borrados solo tocan la fila de ese id', async () => {
+    const store = new FakeSpreadsheetStore();
+    const a = device(store);
+    const e1 = await addExpense(a.db, {
+      date: '2026-11-10',
+      amount: 100,
+      categoryId: 'cafes',
+      note: '1',
+    });
+    await addExpense(a.db, { date: '2026-11-11', amount: 200, categoryId: 'cafes', note: '2' });
+    await a.engine.sync();
+    store.calls = [];
+
+    await tick();
+    await updateExpense(a.db, { ...e1, amount: 150 });
+    await a.engine.sync();
+    expect(store.calls).not.toContain('append');
+    expect(store.rows('expenses')).toHaveLength(2);
+    expect(sheetExpenses(store).find((e) => e.id === e1.id)?.amount).toBe(150);
+
+    await tick();
+    await deleteExpense(a.db, (await a.db.expenses.get(e1.id))!);
+    await a.engine.sync();
+    expect(store.rows('expenses')).toHaveLength(2);
+    expect(sheetExpenses(store).find((e) => e.id === e1.id)?.deleted).toBe(true);
+  });
+
+  it('sin conexión los cambios quedan pendientes y se suben al volver', async () => {
+    const store = new FakeSpreadsheetStore();
+    let offline = true;
+    const a = device(store, { offline: () => offline });
+    await addExpense(a.db, { date: '2026-11-12', amount: 999, categoryId: 'ocio', note: '' });
+    await a.engine.sync();
+    expect(a.engine.getState()).toMatchObject({ status: 'offline', pending: 1 });
+    offline = false;
+    await a.engine.sync();
+    expect(a.engine.getState()).toMatchObject({ status: 'synced', pending: 0 });
+    expect(sheetExpenses(store)).toHaveLength(1);
+  });
+
+  it('reintentar un envío cuya respuesta se perdió no duplica filas', async () => {
+    const store = new FakeSpreadsheetStore();
+    const a = device(store);
+    await a.engine.sync();
+    await addExpense(a.db, { date: '2026-11-12', amount: 500, categoryId: 'ocio', note: '' });
+    store.loseNextAppendResponse = true;
+    await a.engine.sync();
+    expect(a.engine.getState().status).toBe('offline');
+    expect(a.engine.getState().pending).toBe(1);
+    await a.engine.sync();
+    expect(sheetExpenses(store)).toHaveLength(1);
+    expect(a.engine.getState().pending).toBe(0);
+  });
+
+  it('conflicto: gana el último cambio entre dos dispositivos', async () => {
+    const store = new FakeSpreadsheetStore();
+    const a = device(store);
+    const b = device(store);
+    const e = await addExpense(a.db, {
+      date: '2026-11-12',
+      amount: 1000,
+      categoryId: 'ocio',
+      note: 'original',
+    });
+    await a.engine.sync();
+    await b.engine.sync();
+
+    // B edita primero, A borra después; ambos sin conexión todavía.
+    await tick();
+    await updateExpense(b.db, { ...(await b.db.expenses.get(e.id))!, note: 'editado en B' });
+    await tick();
+    await deleteExpense(a.db, (await a.db.expenses.get(e.id))!);
+
+    await b.engine.sync();
+    await a.engine.sync();
+    await b.engine.sync();
+    expect(await live(a.db)).toEqual([]);
+    expect(await live(b.db)).toEqual([]);
+    expect(sheetExpenses(store)[0]?.deleted).toBe(true);
+  });
+
+  it('una fila borrada a mano en la hoja desaparece también en local', async () => {
+    const store = new FakeSpreadsheetStore();
+    const a = device(store);
+    await addExpense(a.db, { date: '2026-11-12', amount: 1000, categoryId: 'ocio', note: '' });
+    await a.engine.sync();
+    store.rows('expenses').splice(0, 1);
+    await a.engine.sync();
+    expect(await live(a.db)).toEqual([]);
+  });
+
+  describe('recurrentes', () => {
+    it('meses sin abrir la app: genera todos los cobros pendientes una sola vez', async () => {
+      const store = new FakeSpreadsheetStore();
+      const a = device(store, { today: '2026-11-12' });
+      await a.db.recurring.put(alquiler);
+      await a.engine.sync();
+      expect((await live(a.db)).map((e) => e.id).sort()).toEqual([
+        'alquiler-2026-08',
+        'alquiler-2026-09',
+        'alquiler-2026-10',
+        'alquiler-2026-11',
+      ]);
+      await a.engine.sync();
+      expect(sheetExpenses(store)).toHaveLength(4);
+    });
+
+    it('dos dispositivos generan el mismo cobro sin conexión: queda una sola fila', async () => {
+      const store = new FakeSpreadsheetStore();
+      const a = device(store, { today: '2026-10-20' });
+      await a.db.recurring.put(alquiler);
+      await a.db.outbox.put({ id: 'recurring|alquiler', table: 'recurring', key: 'alquiler' });
+      await a.engine.sync();
+      const b = device(store, { today: '2026-10-20' });
+      await b.engine.sync();
+
+      // Noviembre: los dos abren la app a la vez y generan alquiler-2026-11 antes de ver la hoja.
+      const a2 = {
+        db: a.db,
+        engine: new SyncEngine(a.db, store.client(), { today: () => '2026-11-12' }),
+      };
+      const b2 = {
+        db: b.db,
+        engine: new SyncEngine(b.db, store.client(), { today: () => '2026-11-12' }),
+      };
+      const { generateRecurringExpenses } = await import('../data/repo');
+      await generateRecurringExpenses(a2.db, '2026-11-12');
+      await generateRecurringExpenses(b2.db, '2026-11-12');
+      await a2.engine.sync();
+      await b2.engine.sync();
+      await a2.engine.sync();
+
+      const ids = sheetExpenses(store).map((e) => e.id);
+      expect(ids.filter((id) => id === 'alquiler-2026-11')).toHaveLength(1);
+      expect((await live(a.db)).length).toBe((await live(b.db)).length);
+    });
+
+    it('un cobro borrado en un dispositivo no reaparece al generarse en otro', async () => {
+      const store = new FakeSpreadsheetStore();
+      const a = device(store, { today: '2026-11-12' });
+      await a.db.recurring.put(alquiler);
+      await a.engine.sync();
+      const b = device(store, { today: '2026-11-12' });
+      await b.engine.sync();
+
+      await tick();
+      await deleteExpense(a.db, (await a.db.expenses.get('alquiler-2026-11'))!);
+      await a.engine.sync();
+      await b.engine.sync();
+      expect((await live(b.db)).map((e) => e.id)).not.toContain('alquiler-2026-11');
+      expect((await b.db.expenses.get('alquiler-2026-11'))?.deleted).toBe(true);
+    });
+  });
+
+  it('si entra otra cuenta de Google en el dispositivo, no mezcla sus datos', async () => {
+    const store = new FakeSpreadsheetStore();
+    const db = new FinanzasDB(`test-${++n}`, true);
+    dbs.push(db);
+    await addExpense(db, { date: '2026-11-12', amount: 100, categoryId: 'ocio', note: 'de Ana' });
+    await new SyncEngine(db, store.client({ id: 'ana', email: 'ana@x' })).sync();
+    await new SyncEngine(db, store.client({ id: 'luis', email: 'luis@x' })).sync();
+    expect(await live(db)).toEqual([]);
+    const luisSheet = [...store.spreadsheets.keys()].find((k) => k.startsWith('luis'))!;
+    expect(store.rows('expenses', luisSheet)).toEqual([]);
+  });
+
+  it('si la hoja se borró de Drive, la recrea con los datos locales', async () => {
+    const store = new FakeSpreadsheetStore();
+    const a = device(store);
+    await addExpense(a.db, { date: '2026-11-12', amount: 100, categoryId: 'ocio', note: 'x' });
+    await a.engine.sync();
+    store.spreadsheets.clear();
+    const again = new SyncEngine(a.db, store.client());
+    await again.sync();
+    expect(again.getState().status).toBe('synced');
+    expect(sheetExpenses(store)).toHaveLength(1);
+  });
+});

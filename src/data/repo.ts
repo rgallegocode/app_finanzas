@@ -1,0 +1,202 @@
+import { budgetId, copyPreviousBudgets } from '../domain/budget';
+import { generateDueExpenses, periodStart } from '../domain/recurring';
+import type { Budget, Category, Expense, MonthKey, Recurring, Syncable } from '../domain/types';
+import { todayISO } from '../lib/dates';
+import type { TableName } from '../sync/sheetSchema';
+import type { FinanzasDB } from './db';
+
+/**
+ * Todas las escrituras pasan por aquí: guardan en IndexedDB con una nueva marca updatedAt y
+ * dejan la fila en la cola de pendientes, en una sola transacción. La sincronización con la hoja
+ * ocurre después, en segundo plano.
+ */
+
+const nowISO = () => new Date().toISOString();
+export const newId = () => crypto.randomUUID();
+
+/** Avisa al motor de sincronización de que hay algo nuevo en la cola. */
+type Listener = () => void;
+const listeners = new Set<Listener>();
+export function onLocalChange(fn: Listener): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+async function save<T extends Syncable>(
+  db: FinanzasDB,
+  table: TableName,
+  records: T[],
+): Promise<void> {
+  if (records.length === 0) return;
+  await db.transaction('rw', [db.table(table), db.outbox], async () => {
+    await db.table(table).bulkPut(records);
+    if (db.tracksChanges) {
+      await db.outbox.bulkPut(records.map((r) => ({ id: `${table}|${r.id}`, table, key: r.id })));
+    }
+  });
+  listeners.forEach((fn) => fn());
+}
+
+function touch<T extends Syncable>(record: T): T {
+  return { ...record, updatedAt: nowISO() };
+}
+
+// ---- Gastos ----
+
+export async function addExpense(
+  db: FinanzasDB,
+  data: Pick<Expense, 'date' | 'amount' | 'categoryId' | 'note'>,
+): Promise<Expense> {
+  const now = nowISO();
+  const expense: Expense = {
+    id: newId(),
+    ...data,
+    recurringId: '',
+    createdAt: now,
+    updatedAt: now,
+    deleted: false,
+  };
+  await save(db, 'expenses', [expense]);
+  return expense;
+}
+
+export async function updateExpense(db: FinanzasDB, expense: Expense): Promise<void> {
+  await save(db, 'expenses', [touch(expense)]);
+}
+
+export async function deleteExpense(db: FinanzasDB, expense: Expense): Promise<void> {
+  await save(db, 'expenses', [touch({ ...expense, deleted: true })]);
+}
+
+export async function restoreExpense(db: FinanzasDB, expense: Expense): Promise<void> {
+  await save(db, 'expenses', [touch({ ...expense, deleted: false })]);
+}
+
+// ---- Recurrentes ----
+
+export async function saveRecurring(
+  db: FinanzasDB,
+  data: Omit<Recurring, 'id' | 'updatedAt' | 'deleted' | 'generateFrom'> & { id?: string },
+): Promise<Recurring> {
+  const existing = data.id ? await db.recurring.get(data.id) : undefined;
+  const today = todayISO();
+  let generateFrom = existing?.generateFrom ?? periodStart(data.frequency, today);
+  // Al reanudar uno pausado no se rellenan los cobros del tiempo en pausa.
+  if (existing && !existing.active && data.active) generateFrom = today;
+  // Si cambia la frecuencia, se empieza a contar en el periodo actual.
+  if (existing && existing.frequency !== data.frequency)
+    generateFrom = periodStart(data.frequency, today);
+  const record: Recurring = {
+    ...data,
+    id: data.id ?? newId(),
+    generateFrom,
+    updatedAt: nowISO(),
+    deleted: false,
+  };
+  await save(db, 'recurring', [record]);
+  await generateRecurringExpenses(db);
+  return record;
+}
+
+export async function setRecurringActive(
+  db: FinanzasDB,
+  r: Recurring,
+  active: boolean,
+): Promise<void> {
+  await saveRecurring(db, { ...r, active });
+}
+
+export async function deleteRecurring(db: FinanzasDB, r: Recurring): Promise<void> {
+  await save(db, 'recurring', [touch({ ...r, deleted: true, active: false })]);
+}
+
+/** Genera los cobros pendientes de todos los recurrentes activos hasta hoy. */
+export async function generateRecurringExpenses(
+  db: FinanzasDB,
+  today = todayISO(),
+): Promise<number> {
+  const recurring = await db.recurring.toArray();
+  if (!recurring.some((r) => r.active && !r.deleted)) return 0;
+  const existing = new Set(
+    (await db.expenses.where('recurringId').notEqual('').primaryKeys()) as string[],
+  );
+  const due = generateDueExpenses(recurring, existing, today);
+  await save(db, 'expenses', due);
+  return due.length;
+}
+
+// ---- Presupuestos ----
+
+export async function setBudget(
+  db: FinanzasDB,
+  month: MonthKey,
+  categoryId: string,
+  amount: number | null,
+): Promise<void> {
+  const id = budgetId(month, categoryId);
+  const existing = await db.budgets.get(id);
+  if (amount === null) {
+    if (existing && !existing.deleted)
+      await save(db, 'budgets', [touch({ ...existing, deleted: true })]);
+    return;
+  }
+  const budget: Budget = { id, month, categoryId, amount, updatedAt: nowISO(), deleted: false };
+  await save(db, 'budgets', [budget]);
+}
+
+/** Devuelve cuántas categorías se copiaron. */
+export async function copyBudgetFromPreviousMonth(
+  db: FinanzasDB,
+  month: MonthKey,
+): Promise<number> {
+  const all = await db.budgets.toArray();
+  const rows = copyPreviousBudgets(all, month, nowISO());
+  await save(db, 'budgets', rows);
+  return rows.filter((r) => !r.deleted).length;
+}
+
+// ---- Categorías ----
+
+export async function saveCategory(
+  db: FinanzasDB,
+  data: Pick<Category, 'name' | 'icon' | 'color'> & { id?: string },
+): Promise<void> {
+  const all = await db.categories.toArray();
+  const existing = all.find((c) => c.id === data.id);
+  const order =
+    existing?.order ?? Math.max(-1, ...all.filter((c) => !c.deleted).map((c) => c.order)) + 1;
+  await save(db, 'categories', [
+    { ...existing, ...data, id: data.id ?? newId(), order, updatedAt: nowISO(), deleted: false },
+  ]);
+}
+
+export async function deleteCategory(db: FinanzasDB, c: Category): Promise<void> {
+  await save(db, 'categories', [touch({ ...c, deleted: true })]);
+}
+
+/** Intercambia la posición de una categoría con su vecina (dir = -1 sube, +1 baja). */
+export async function moveCategory(
+  db: FinanzasDB,
+  categories: Category[],
+  id: string,
+  dir: -1 | 1,
+) {
+  const sorted = [...categories].sort((a, b) => a.order - b.order);
+  const i = sorted.findIndex((c) => c.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= sorted.length) return;
+  // Renumeramos todo para que el orden quede compacto y estable.
+  const reordered = [...sorted];
+  [reordered[i], reordered[j]] = [reordered[j]!, reordered[i]!];
+  const changed = reordered
+    .map((c, order) => ({ c, order }))
+    .filter(({ c, order }) => c.order !== order)
+    .map(({ c, order }) => touch({ ...c, order }));
+  await save(db, 'categories', changed);
+}
+
+// ---- Exportación ----
+
+export async function allLiveExpenses(db: FinanzasDB): Promise<Expense[]> {
+  return (await db.expenses.toArray()).filter((e) => !e.deleted);
+}

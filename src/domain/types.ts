@@ -1,0 +1,69 @@
+/** Importes siempre en céntimos (enteros) para evitar errores de coma flotante. */
+export type Cents = number;
+/** Fecha local sin hora: aaaa-mm-dd. */
+export type ISODate = string;
+/** Mes: aaaa-mm. */
+export type MonthKey = string;
+
+/**
+ * Campos comunes para la sincronización sin conflictos: cada fila tiene un id estable,
+ * la marca de la última modificación (gana la más reciente) y una marca de borrado
+ * (los borrados se conservan como "lápidas" para que ningún dispositivo los resucite).
+ */
+export interface Syncable {
+  id: string;
+  updatedAt: string;
+  deleted: boolean;
+}
+
+export interface Category extends Syncable {
+  name: string;
+  /** Clave de un icono SVG del catálogo (src/components/categoryIcons.ts). */
+  icon: string;
+  color: string;
+  order: number;
+}
+
+export interface Expense extends Syncable {
+  date: ISODate;
+  amount: Cents;
+  categoryId: string;
+  note: string;
+  /** Vacío ('') si el gasto es manual. */
+  recurringId: string;
+  /** Marca de tiempo ISO completa. */
+  createdAt: string;
+}
+
+export type Frequency = 'monthly' | 'yearly' | 'weekly';
+
+export interface Recurring extends Syncable {
+  name: string;
+  amount: Cents;
+  categoryId: string;
+  frequency: Frequency;
+  /**
+   * mensual/anual: día del mes (1-31; si el mes es más corto, se cobra el último día).
+   * semanal: día de la semana (1 = lunes … 7 = domingo).
+   * anual: el mes del cobro es el de `startDate`.
+   */
+  chargeDay: number;
+  startDate: ISODate;
+  active: boolean;
+  /**
+   * No se generan cobros anteriores a esta fecha. Se fija al crear el recurrente (inicio del
+   * periodo actual) y al reanudarlo, para no rellenar de golpe años de historia o una pausa.
+   */
+  generateFrom: ISODate;
+}
+
+export interface Budget extends Syncable {
+  /** id = `${month}|${categoryId}` */
+  month: MonthKey;
+  categoryId: string;
+  amount: Cents;
+}
+
+/** Marca de modificación de los datos "de fábrica" y de los gastos generados automáticamente:
+ * cualquier cambio real del usuario es posterior y por tanto gana siempre. */
+export const BASELINE_TIMESTAMP = '1970-01-01T00:00:00.000Z';

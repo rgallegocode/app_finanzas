@@ -1,0 +1,176 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { FinanzasDB, DB_NAMES } from '../data/db';
+import { seedDemo } from '../data/demo';
+import { generateRecurringExpenses, onLocalChange } from '../data/repo';
+import * as auth from '../sync/auth';
+import { SyncEngine } from '../sync/engine';
+import { createGoogleClient } from '../sync/googleClient';
+
+export type Mode = 'demo' | 'account';
+
+const MODE_KEY = 'finanzas.mode';
+
+interface SessionValue {
+  mode: Mode | null;
+  db: FinanzasDB | null;
+  engine: SyncEngine | null;
+  startDemo(): Promise<void>;
+  /** Debe llamarse directamente desde un clic (abre el popup de Google). */
+  signIn(): Promise<void>;
+  reconnect(): Promise<void>;
+  signOut(): void;
+  wipeLocalData(): Promise<void>;
+}
+
+const SessionContext = createContext<SessionValue | null>(null);
+
+export function useSession(): SessionValue {
+  const s = useContext(SessionContext);
+  if (!s) throw new Error('useSession fuera de SessionProvider');
+  return s;
+}
+
+/** Para pantallas que solo se muestran con sesión iniciada. */
+export function useDb(): FinanzasDB {
+  const { db } = useSession();
+  if (!db) throw new Error('sin base de datos');
+  return db;
+}
+
+function readMode(): Mode | null {
+  try {
+    if (sessionStorage.getItem(MODE_KEY) === 'demo') return 'demo';
+    if (localStorage.getItem(MODE_KEY) === 'account' && auth.isGoogleConfigured()) return 'account';
+  } catch {
+    /* almacenamiento bloqueado */
+  }
+  return null;
+}
+
+function writeMode(mode: Mode | null) {
+  try {
+    sessionStorage.removeItem(MODE_KEY);
+    localStorage.removeItem(MODE_KEY);
+    if (mode === 'demo') sessionStorage.setItem(MODE_KEY, 'demo');
+    if (mode === 'account') localStorage.setItem(MODE_KEY, 'account');
+  } catch {
+    /* noop */
+  }
+}
+
+function openAccount(): { db: FinanzasDB; engine: SyncEngine } {
+  const db = new FinanzasDB(DB_NAMES.account, true);
+  const client = createGoogleClient(auth.getAccessToken, auth.invalidateToken);
+  const engine = new SyncEngine(db, client, {
+    isOnline: () => navigator.onLine,
+    onAccount: (email) => email && auth.setLoginHint(email),
+  });
+  return { db, engine };
+}
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [mode, setMode] = useState<Mode | null>(readMode);
+  const [handles, setHandles] = useState<{ db: FinanzasDB; engine: SyncEngine | null } | null>(
+    () => {
+      const m = readMode();
+      if (m === 'account') return openAccount();
+      if (m === 'demo') return { db: new FinanzasDB(DB_NAMES.demo, false), engine: null };
+      return null;
+    },
+  );
+
+  useEffect(() => {
+    auth.preloadGis();
+  }, []);
+
+  // Al abrir: datos locales al instante, cobros recurrentes pendientes y sincronización en segundo plano.
+  useEffect(() => {
+    if (!handles) return;
+    const { db, engine } = handles;
+    void generateRecurringExpenses(db);
+    if (!engine) return;
+
+    let debounce: number | undefined;
+    const syncSoon = (delay = 1200) => {
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(() => void engine.sync(), delay);
+    };
+    void engine.sync();
+    const offChange = onLocalChange(() => {
+      void engine.refreshPending();
+      syncSoon();
+    });
+    const onOnline = () => syncSoon(0);
+    const onOffline = () => void engine.sync();
+    const onVisible = () => document.visibilityState === 'visible' && syncSoon(0);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    document.addEventListener('visibilitychange', onVisible);
+    const interval = window.setInterval(() => void engine.sync(), 5 * 60 * 1000);
+    return () => {
+      offChange();
+      window.clearTimeout(debounce);
+      window.clearInterval(interval);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [handles]);
+
+  const close = useCallback(() => {
+    handles?.db.close();
+    setHandles(null);
+    setMode(null);
+    writeMode(null);
+  }, [handles]);
+
+  const value = useMemo<SessionValue>(
+    () => ({
+      mode,
+      db: handles?.db ?? null,
+      engine: handles?.engine ?? null,
+      async startDemo() {
+        handles?.db.close();
+        await new FinanzasDB(DB_NAMES.demo, false).delete();
+        const db = new FinanzasDB(DB_NAMES.demo, false);
+        await seedDemo(db);
+        writeMode('demo');
+        setHandles({ db, engine: null });
+        setMode('demo');
+      },
+      async signIn() {
+        await auth.signInInteractive();
+        handles?.db.close();
+        writeMode('account');
+        setHandles(openAccount());
+        setMode('account');
+      },
+      async reconnect() {
+        await auth.signInInteractive();
+        handles?.engine?.reset();
+        await handles?.engine?.sync();
+      },
+      signOut() {
+        auth.signOut();
+        close();
+      },
+      async wipeLocalData() {
+        const name = handles?.db.name;
+        auth.signOut();
+        close();
+        if (name) await new FinanzasDB(name, false).delete();
+      },
+    }),
+    [mode, handles, close],
+  );
+
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}

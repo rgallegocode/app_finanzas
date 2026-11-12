@@ -1,0 +1,75 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useSyncExternalStore } from 'react';
+import { UNKNOWN_CATEGORY } from '../data/defaults';
+import type { Budget, Category, Expense, MonthKey, Recurring } from '../domain/types';
+import { addDays, monthRange, todayISO } from '../lib/dates';
+import type { SyncEngine, SyncState } from '../sync/engine';
+import { t } from './config';
+import { useDb } from './session';
+
+/** Hooks reactivos sobre IndexedDB: la UI se actualiza sola al cambiar los datos (local o sincronizados). */
+
+export function useCategories(): Category[] | undefined {
+  const db = useDb();
+  return useLiveQuery(
+    async () => (await db.categories.orderBy('order').toArray()).filter((c) => !c.deleted),
+    [db],
+  );
+}
+
+export function useCategoryLookup(): (id: string) => Category {
+  const db = useDb();
+  const all = useLiveQuery(() => db.categories.toArray(), [db]) ?? [];
+  const map = new Map(all.filter((c) => !c.deleted).map((c) => [c.id, c]));
+  return (id) => map.get(id) ?? { ...UNKNOWN_CATEGORY, id, name: t('common.noCategory') };
+}
+
+export function useMonthExpenses(month: MonthKey): Expense[] | undefined {
+  const db = useDb();
+  return useLiveQuery(async () => {
+    const { start, end } = monthRange(month);
+    return (await db.expenses.where('date').between(start, end, true, true).toArray()).filter(
+      (e) => !e.deleted,
+    );
+  }, [db, month]);
+}
+
+export function useRecentExpenses(days = 90): Expense[] | undefined {
+  const db = useDb();
+  return useLiveQuery(async () => {
+    const since = addDays(todayISO(), -days);
+    return (await db.expenses.where('date').aboveOrEqual(since).toArray()).filter(
+      (e) => !e.deleted,
+    );
+  }, [db, days]);
+}
+
+export function useExpense(id: string | null): Expense | null | undefined {
+  const db = useDb();
+  return useLiveQuery(async () => (id ? ((await db.expenses.get(id)) ?? null) : null), [db, id]);
+}
+
+export function useBudgets(month: MonthKey): Budget[] | undefined {
+  const db = useDb();
+  return useLiveQuery(
+    async () => (await db.budgets.where('month').equals(month).toArray()).filter((b) => !b.deleted),
+    [db, month],
+  );
+}
+
+export function useRecurring(): Recurring[] | undefined {
+  const db = useDb();
+  return useLiveQuery(async () => (await db.recurring.toArray()).filter((r) => !r.deleted), [db]);
+}
+
+export function useMeta<T>(key: string): T | undefined {
+  const db = useDb();
+  return useLiveQuery(async () => (await db.meta.get(key))?.value as T | undefined, [db, key]);
+}
+
+const IDLE: SyncState = { status: 'idle', pending: 0, lastSyncAt: null, error: null };
+const noop = () => () => undefined;
+
+export function useSyncState(engine: SyncEngine | null): SyncState {
+  return useSyncExternalStore(engine?.subscribe ?? noop, engine?.getState ?? (() => IDLE));
+}
