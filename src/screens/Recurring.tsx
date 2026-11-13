@@ -8,6 +8,7 @@ import { CategoryIcon } from '../components/CategoryIcon';
 import { Sheet } from '../components/Sheet';
 import { TopBar } from '../components/TopBar';
 import { deleteRecurring, saveRecurring, setRecurringActive } from '../data/repo';
+import { annualCost, subscriptionAudit } from '../domain/audit';
 import { monthlyEquivalent, nextOccurrence, totalMonthlyCommitted } from '../domain/schedule';
 import type { Frequency, Recurring as R } from '../domain/types';
 import { todayISO } from '../lib/dates';
@@ -23,10 +24,15 @@ export function Recurring() {
   const [editing, setEditing] = useState<R | 'new' | null>(null);
   const today = todayISO();
 
+  const [sortBy, setSortBy] = useState<'next' | 'annual'>('next');
+  const audit = subscriptionAudit(items, today);
+  const review = new Map(audit.items.map((i) => [i.recurring.id, i]));
   const sorted = [...items].sort(
     (a, b) =>
       Number(b.active) - Number(a.active) ||
-      nextOccurrence(a, today).date.localeCompare(nextOccurrence(b, today).date),
+      (sortBy === 'annual'
+        ? annualCost(b.amount, b.frequency) - annualCost(a.amount, a.frequency)
+        : nextOccurrence(a, today).date.localeCompare(nextOccurrence(b, today).date)),
   );
 
   return (
@@ -37,7 +43,30 @@ export function Recurring() {
           <p className="summary-label">{t('recurring.committed')}</p>
           <p className="summary-total amount">{fmt.money(totalMonthlyCommitted(items))}</p>
           <p className="hint">{t('recurring.committedHint')}</p>
+          {audit.annualTotal > 0 && (
+            <p className="summary-remaining">
+              {t('audit.annual', { amount: fmt.money(audit.annualTotal) })}
+              {audit.subscriptionsAnnual > 0 &&
+                ` · ${t('audit.subscriptions', { amount: fmt.money(audit.subscriptionsAnnual) })}`}
+            </p>
+          )}
         </section>
+
+        {items.length > 1 && (
+          <div className="segmented" role="radiogroup" aria-label={t('audit.sortLabel')}>
+            {(['next', 'annual'] as const).map((k) => (
+              <label key={k} className={sortBy === k ? 'selected' : undefined}>
+                <input
+                  type="radio"
+                  name="recurring-sort"
+                  checked={sortBy === k}
+                  onChange={() => setSortBy(k)}
+                />
+                {k === 'next' ? t('audit.sortNext') : t('audit.sortAnnual')}
+              </label>
+            ))}
+          </div>
+        )}
 
         {items.length === 0 && <p className="empty">{t('recurring.empty')}</p>}
 
@@ -56,6 +85,11 @@ export function Recurring() {
                         ? t('recurring.next', { date: fmt.date(nextOccurrence(r, today).date) })
                         : t('recurring.paused')}
                     </span>
+                    {review.get(r.id)?.review && (
+                      <span className="expense-sub status-warning">
+                        {t('audit.review', { months: review.get(r.id)!.monthsActive })}
+                      </span>
+                    )}
                   </span>
                   <span className="amount-col">
                     <span className="amount">{fmt.money(r.amount)}</span>
@@ -63,6 +97,13 @@ export function Recurring() {
                       <span className="expense-sub">
                         {t('recurring.perMonth', {
                           amount: fmt.money(monthlyEquivalent(r.amount, r.frequency)),
+                        })}
+                      </span>
+                    )}
+                    {r.frequency !== 'yearly' && (
+                      <span className="expense-sub">
+                        {t('audit.perYear', {
+                          amount: fmt.money(annualCost(r.amount, r.frequency)),
                         })}
                       </span>
                     )}

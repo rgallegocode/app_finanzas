@@ -211,6 +211,14 @@ export const es = {
   'inv.opLine': '{units} part. a {price}',
   'inv.notFound': 'Esta inversión ya no existe.',
 
+  'audit.annual': 'Pagas {amount} al año',
+  'audit.subscriptions': '{amount} en suscripciones',
+  'audit.perYear': '{amount}/año',
+  'audit.review': 'Activa desde hace {months} meses. ¿Sigues usándola?',
+  'audit.sortLabel': 'Ordenar recurrentes',
+  'audit.sortNext': 'Próximo cobro',
+  'audit.sortAnnual': 'Coste al año',
+
   'settings.title': 'Ajustes',
   'settings.categories': 'Categorías',
   'settings.addCategory': 'Nueva categoría',
