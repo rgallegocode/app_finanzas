@@ -23,6 +23,7 @@ import {
   UNIT_SCALE,
   type Position,
 } from '../domain/investments';
+import { averageMonthlyContribution, projectValue } from '../domain/projection';
 import type { Holding, InvestmentOp, InvestmentOpType } from '../domain/types';
 import { todayISO } from '../lib/dates';
 import { centsToInput, parseAmount, parseUnits, unitsToInput } from '../lib/money';
@@ -158,6 +159,8 @@ export function Investments() {
           ))}
         </ul>
 
+        {summary.value > 0 && <Projection value={summary.value} ops={ops ?? []} />}
+
         {prices?.generatedAt && (
           <p className="hint">
             {t('inv.pricesUpdated', { time: fmt.time(prices.generatedAt) })}.{' '}
@@ -187,6 +190,32 @@ export function Investments() {
         />
       </Sheet>
     </>
+  );
+}
+
+const RATE = 0.07;
+
+/** «Si mantienes X €/mes al 7 % anual, en N años tendrías ~Y €». */
+function Projection({ value, ops }: { value: number; ops: InvestmentOp[] }) {
+  const monthly = averageMonthlyContribution(ops, todayISO());
+  if (monthly <= 0) return null;
+  return (
+    <section className="card" aria-labelledby="projection">
+      <h2 id="projection" className="section-title">
+        {t('inv.projection')}
+      </h2>
+      {[10, 20].map((years) => (
+        <p key={years} className="projection-line">
+          {t('inv.projectionLine', {
+            monthly: fmt.money(monthly),
+            rate: fmt.percent(RATE),
+            years,
+            value: fmt.moneyShort(projectValue(value, monthly, RATE, years)),
+          })}
+        </p>
+      ))}
+      <p className="hint">{t('inv.projectionHint')}</p>
+    </section>
   );
 }
 

@@ -1250,3 +1250,8 @@ a.settings-link:hover {
 .goal-daily {
   font-weight: 600;
 }
+
+.projection-line {
+  font-weight: 600;
+  margin-bottom: 6px;
+}

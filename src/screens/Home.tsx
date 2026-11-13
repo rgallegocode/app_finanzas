@@ -6,6 +6,7 @@ import {
   useCategoryLookup,
   useAllExpenses,
   useExpensesUntil,
+  useInvestmentOps,
   useMonthExpenses,
   useMonthIncomes,
 } from '../app/data';
@@ -21,6 +22,7 @@ import { MonthPicker } from '../components/MonthPicker';
 import { ProgressBar } from '../components/ProgressBar';
 import { TopBar } from '../components/TopBar';
 import { deleteExpense, restoreExpense } from '../data/repo';
+import { netInvested } from '../domain/projection';
 import { searchExpenses } from '../domain/search';
 import { budgetSummary, groupByDay, savings, totalsByCategory } from '../domain/stats';
 import type { Income, MonthKey } from '../domain/types';
@@ -34,6 +36,7 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   const lookup = useCategoryLookup();
   const incomes = useMonthIncomes(month) ?? [];
   const history = useExpensesUntil(month, 6);
+  const invested = netInvested(useInvestmentOps() ?? [], month);
   const [query, setQuery] = useState('');
   const searching = query.trim().length > 0;
   const all = useAllExpenses(searching);
@@ -105,7 +108,8 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
                   : t('income.summaryNegative', {
                       income: fmt.money(saving.income),
                       amount: fmt.money(-saving.saved),
-                    })}{' '}
+                    })}
+                {invested > 0 && ` · ${t('income.invested', { amount: fmt.money(invested) })}`}{' '}
                 ·{' '}
               </span>
             )}

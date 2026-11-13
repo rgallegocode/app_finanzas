@@ -63,6 +63,7 @@ export const es = {
   'income.title': 'Ingresos',
   'income.summary': 'Ingresos {income} · Ahorras {saved} ({rate})',
   'income.summaryNegative': 'Ingresos {income} · Gastas {amount} más de lo que entra',
+  'income.invested': '{amount} invertidos (cuentan como ahorro)',
   'income.add': 'Añadir ingreso',
   'income.new': 'Nuevo ingreso',
   'income.edit': 'Editar ingreso',
@@ -190,6 +191,11 @@ export const es = {
   'inv.saved': 'Inversión guardada',
   'inv.deleted': 'Inversión eliminada',
   'inv.deleteConfirm': '¿Eliminar «{name}» y todas sus operaciones?',
+  'inv.projection': 'Proyección',
+  'inv.projectionLine':
+    'Si mantienes {monthly}/mes al {rate} anual, en {years} años tendrías unos {value}',
+  'inv.projectionHint':
+    'Aportación media de tus últimos 12 meses. Estimación con rentabilidad constante: no es una garantía.',
   'inv.pricesUpdated': 'Precios actualizados {time}',
   'inv.pricesSource':
     'Precios de Yahoo Finance con 1-2 días de retraso en fondos y unos minutos en ETF/ETP.',
