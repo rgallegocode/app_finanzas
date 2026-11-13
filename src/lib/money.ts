@@ -31,6 +31,24 @@ export function parseAmount(input: string): Cents | null {
   return Number(int) * 100 + Number(dec.padEnd(2, '0'));
 }
 
+/**
+ * Participaciones escritas por el usuario -> millonésimas enteras. Acepta coma o punto decimal y
+ * hasta 6 decimales; no acepta separador de miles (sería ambiguo: "1.234" ¿son mil o 1,234?).
+ */
+export function parseUnits(input: string): number | null {
+  const s = input.replace(/\s/g, '').replace(',', '.');
+  if (!/^\d+(\.\d{0,6})?$/.test(s)) return null;
+  const [int = '0', dec = ''] = s.split('.');
+  return Number(int) * 1_000_000 + Number(dec.padEnd(6, '0'));
+}
+
+/** Millonésimas -> texto editable: 12345600 -> "12,3456". */
+export function unitsToInput(micro: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 6, useGrouping: false }).format(
+    micro / 1_000_000,
+  );
+}
+
 /** Céntimos -> texto editable (sin símbolo): 1250 -> "12,50" en es-ES; 1200 -> "12". */
 export function centsToInput(cents: Cents, locale: string): string {
   return new Intl.NumberFormat(locale, {

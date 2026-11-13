@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centsToInput, parseAmount } from './money';
+import { centsToInput, parseAmount, parseUnits, unitsToInput } from './money';
 
 describe('parseAmount', () => {
   it.each([
@@ -28,5 +28,23 @@ describe('centsToInput', () => {
     expect(centsToInput(1250, 'es-ES')).toBe('12,50');
     expect(centsToInput(1250, 'en-GB')).toBe('12.50');
     expect(centsToInput(123400, 'es-ES')).toBe('1234');
+  });
+});
+
+describe('parseUnits', () => {
+  it.each([
+    ['12', 12_000_000],
+    ['12,5', 12_500_000],
+    ['12.345678', 12_345_678],
+    [' 0,000001 ', 1],
+  ])('%s -> %i', (input, expected) => expect(parseUnits(input)).toBe(expected));
+
+  it.each(['', 'abc', '1,2345678', '1.234,5', '-3'])('rechaza %s', (input) =>
+    expect(parseUnits(input)).toBeNull(),
+  );
+
+  it('ida y vuelta', () => {
+    expect(unitsToInput(12_345_600, 'es-ES')).toBe('12,3456');
+    expect(parseUnits(unitsToInput(12_345_678, 'es-ES'))).toBe(12_345_678);
   });
 });

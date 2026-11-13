@@ -1,4 +1,11 @@
-import { CalendarSync, ChartPie, CirclePlus, Target, type LucideIcon } from 'lucide-react';
+import {
+  CalendarSync,
+  ChartPie,
+  CirclePlus,
+  Target,
+  TrendingUp,
+  type LucideIcon,
+} from 'lucide-react';
 import { t } from '../app/config';
 import { href, navigate, ROUTES } from '../app/router';
 import type { MessageKey } from '../i18n';
@@ -8,13 +15,14 @@ const TABS: { path: string; label: MessageKey; Icon: LucideIcon }[] = [
   { path: ROUTES.add, label: 'nav.add', Icon: CirclePlus },
   { path: ROUTES.budget, label: 'nav.budget', Icon: Target },
   { path: ROUTES.recurring, label: 'nav.recurring', Icon: CalendarSync },
+  { path: ROUTES.investments, label: 'nav.investments', Icon: TrendingUp },
 ];
 
 export function BottomNav({ path }: { path: string }) {
   return (
     <nav className="bottom-nav" aria-label={t('nav.main')}>
       {TABS.map(({ path: p, label, Icon }) => {
-        const active = p === path;
+        const active = p === path || (p !== ROUTES.home && path.startsWith(`${p}/`));
         return (
           <a
             key={p}

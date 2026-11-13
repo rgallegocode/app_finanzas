@@ -7,6 +7,7 @@ import { currentMonth } from './lib/dates';
 import { Budget } from './screens/Budget';
 import { ExpenseForm } from './screens/ExpenseForm';
 import { Home } from './screens/Home';
+import { HoldingDetail, Investments } from './screens/Investments';
 import { Privacy } from './screens/Privacy';
 import { Recurring } from './screens/Recurring';
 import { Settings } from './screens/Settings';
@@ -21,6 +22,7 @@ export function App() {
   if (!mode) return <Welcome />;
 
   const editMatch = /^\/gasto\/(.+)$/.exec(path);
+  const holdingMatch = /^\/inversiones\/(.+)$/.exec(path);
   let screen;
   let nav = true;
   if (path === ROUTES.add || editMatch) {
@@ -33,7 +35,12 @@ export function App() {
     nav = false;
   } else if (path === ROUTES.budget) screen = <Budget month={month} setMonth={setMonth} />;
   else if (path === ROUTES.recurring) screen = <Recurring />;
-  else if (path === ROUTES.settings) {
+  else if (path === ROUTES.investments) screen = <Investments />;
+  else if (holdingMatch) {
+    const holdingId = decodeURIComponent(holdingMatch[1]!);
+    screen = <HoldingDetail key={holdingId} id={holdingId} />;
+    nav = false;
+  } else if (path === ROUTES.settings) {
     screen = <Settings />;
     nav = false;
   } else screen = <Home month={month} setMonth={setMonth} />;

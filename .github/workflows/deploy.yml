@@ -35,6 +35,8 @@ jobs:
           # Variable del repositorio (Settings → Secrets and variables → Actions → Variables).
           # Sin ella la app se publica igualmente y funciona en modo demo.
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          # Precios de las inversiones que publica el workflow prices.yml en la rama `precios`.
+          VITE_PRICES_URL: https://raw.githubusercontent.com/${{ github.repository }}/precios/precios.json
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

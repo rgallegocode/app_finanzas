@@ -80,6 +80,49 @@ export function weekdayName(day: number, locale: string): string {
   return f.format(new Date(2024, 0, day, 12));
 }
 
+/** Precio unitario en euros con hasta 4 decimales: "12,561 €". */
+export function formatPrice(price: number, { locale, currency }: FormatSettings): string {
+  const f = cached(
+    `pr|${locale}|${currency}`,
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4,
+      }),
+  );
+  return f.format(price);
+}
+
+/** Participaciones (en millonésimas) con hasta 4 decimales: "123,4567". */
+export function formatUnits(micro: number, locale: string): string {
+  const f = cached(
+    `u|${locale}`,
+    () =>
+      new Intl.NumberFormat(locale, {
+        maximumFractionDigits: 4,
+        useGrouping: 'always',
+      } as Intl.NumberFormatOptions),
+  );
+  return f.format(micro / 1_000_000);
+}
+
+/** Porcentaje con signo y un decimal: "+12,3 %". */
+export function formatSignedPercent(ratio: number, locale: string): string {
+  const f = cached(
+    `sp|${locale}`,
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: 'percent',
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+        signDisplay: 'exceptZero',
+      }),
+  );
+  return f.format(ratio);
+}
+
 /** Separador decimal del idioma ("," en es-ES). */
 export function decimalSeparator(locale: string): string {
   return (

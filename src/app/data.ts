@@ -1,7 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useSyncExternalStore } from 'react';
 import { UNKNOWN_CATEGORY } from '../data/defaults';
-import type { Budget, Category, Expense, MonthKey, Recurring } from '../domain/types';
+import type {
+  Budget,
+  Category,
+  Expense,
+  Holding,
+  InvestmentOp,
+  MonthKey,
+  Recurring,
+} from '../domain/types';
+import { PRICES_META_KEY } from '../data/prices';
+import type { PricesFile } from '../lib/prices';
 import { addDays, monthRange, todayISO } from '../lib/dates';
 import type { SyncEngine, SyncState } from '../sync/engine';
 import { t } from './config';
@@ -60,6 +70,30 @@ export function useBudgets(month: MonthKey): Budget[] | undefined {
 export function useRecurring(): Recurring[] | undefined {
   const db = useDb();
   return useLiveQuery(async () => (await db.recurring.toArray()).filter((r) => !r.deleted), [db]);
+}
+
+export function useHoldings(): Holding[] | undefined {
+  const db = useDb();
+  return useLiveQuery(
+    async () => (await db.holdings.orderBy('order').toArray()).filter((h) => !h.deleted),
+    [db],
+  );
+}
+
+export function useInvestmentOps(): InvestmentOp[] | undefined {
+  const db = useDb();
+  return useLiveQuery(
+    async () => (await db.investmentOps.toArray()).filter((o) => !o.deleted),
+    [db],
+  );
+}
+
+export function usePrices(): PricesFile | null | undefined {
+  const db = useDb();
+  return useLiveQuery(
+    async () => ((await db.meta.get(PRICES_META_KEY))?.value as PricesFile | undefined) ?? null,
+    [db],
+  );
 }
 
 export function useMeta<T>(key: string): T | undefined {

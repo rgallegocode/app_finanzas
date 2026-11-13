@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { FinanzasDB, DB_NAMES } from '../data/db';
 import { seedDemo } from '../data/demo';
+import { refreshPrices } from '../data/prices';
 import { generateRecurringExpenses, onLocalChange } from '../data/repo';
 import * as auth from '../sync/auth';
 import { SyncEngine } from '../sync/engine';
@@ -96,7 +97,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!handles) return;
     const { db, engine } = handles;
     void generateRecurringExpenses(db);
-    if (!engine) return;
+    void refreshPrices(db, true);
+    const onVisiblePrices = () => document.visibilityState === 'visible' && void refreshPrices(db);
+    document.addEventListener('visibilitychange', onVisiblePrices);
+    if (!engine) return () => document.removeEventListener('visibilitychange', onVisiblePrices);
 
     let debounce: number | undefined;
     const syncSoon = (delay = 1200) => {
@@ -122,6 +126,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener('visibilitychange', onVisiblePrices);
     };
   }, [handles]);
 

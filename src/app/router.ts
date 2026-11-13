@@ -44,6 +44,8 @@ export const ROUTES = {
   edit: (id: string) => `/gasto/${id}`,
   budget: '/presupuesto',
   recurring: '/recurrentes',
+  investments: '/inversiones',
+  holding: (id: string) => `/inversiones/${id}`,
   settings: '/ajustes',
   privacy: '/privacidad',
 } as const;
