@@ -1,0 +1,72 @@
+[
+  {
+    "isin": "IE000ZYRH0Q7",
+    "name": "iShares Developed World Index Fund (IE) S Acc EUR",
+    "symbol": "0P0001XF40.F"
+  },
+  {
+    "isin": "IE00BD0NCM55",
+    "name": "iShares Developed World Index Fund (IE) D Acc EUR",
+    "symbol": "0P0001AINF.F"
+  },
+  {
+    "isin": "IE00BYX5NX33",
+    "name": "Fidelity MSCI World Index Fund P Acc EUR",
+    "symbol": "0P0001CLDK.F"
+  },
+  {
+    "isin": "IE00B03HCZ61",
+    "name": "Vanguard Global Stock Index Fund Inv EUR Acc",
+    "symbol": "0P00000RQC.F"
+  },
+  {
+    "isin": "LU0996182563",
+    "name": "Amundi Index MSCI World AE-C",
+    "symbol": "LU0996182563.LU"
+  },
+  {
+    "isin": "IE0031786142",
+    "name": "Vanguard Emerging Markets Stock Index Fund Inv EUR Acc",
+    "symbol": "0P000060MS.F"
+  },
+  {
+    "isin": "LU0996177134",
+    "name": "Amundi Index MSCI Emerging Markets AE-C",
+    "symbol": "LU0996177134.LU"
+  },
+  {
+    "isin": "IE00BYX5MX67",
+    "name": "Fidelity S&P 500 Index Fund P Acc EUR",
+    "symbol": "0P0001CLDM.F"
+  },
+  {
+    "isin": "IE0032126645",
+    "name": "Vanguard U.S. 500 Stock Index Fund Inv EUR Acc",
+    "symbol": "0P00000SUJ.F"
+  },
+  {
+    "isin": "IE00B42W4L06",
+    "name": "Vanguard Global Small-Cap Index Fund Inv EUR Acc",
+    "symbol": "0P0000XR9M.F"
+  },
+  {
+    "isin": "IE00B18GC888",
+    "name": "Vanguard Global Bond Index Fund Inv EUR Hedged Acc",
+    "symbol": "0P00012I69.F"
+  },
+  {
+    "isin": "IE00B4L5Y983",
+    "name": "iShares Core MSCI World UCITS ETF (Acc)",
+    "symbol": "EUNL.DE"
+  },
+  {
+    "isin": "IE00BK5BQT80",
+    "name": "Vanguard FTSE All-World UCITS ETF (Acc)",
+    "symbol": "VWCE.DE"
+  },
+  {
+    "isin": "GB00BJYDH287",
+    "name": "WisdomTree Physical Bitcoin",
+    "symbol": "WBTC.PA"
+  }
+]

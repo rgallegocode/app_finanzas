@@ -1,0 +1,54 @@
+name: Precios de inversiones
+
+# Publica precios.json en la rama `precios`. La app lo descarga de
+# https://raw.githubusercontent.com/<usuario>/<repo>/precios/precios.json al abrirse.
+# Las horas de cron son UTC (España: UTC+1 en invierno, UTC+2 en verano).
+on:
+  schedule:
+    # ETF y ETP (cotizan en bolsa): cada 30 min durante la sesión europea, 9:00-17:30 hora de España.
+    - cron: '7,37 7-16 * * 1-5'
+    # Fondos indexados: el valor liquidativo se publica por la tarde-noche o a la mañana siguiente.
+    - cron: '17 5,18,21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: precios
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Recuperar el precios.json publicado
+        run: |
+          if git fetch --depth=1 origin precios; then
+            git show origin/precios:precios.json > precios.json
+          fi
+
+      - name: Descargar precios
+        run: node scripts/update-prices.ts precios.json
+
+      - name: Publicar en la rama precios
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git show origin/precios:precios.json 2>/dev/null | cmp -s - precios.json; then
+            echo "Sin cambios: no se publica."
+            exit 0
+          fi
+          # Un único commit sin historial: la rama no crece aunque se actualice cada 30 minutos.
+          mkdir publish && cp precios.json publish/ && cd publish
+          git init -q -b precios
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add precios.json
+          git commit -q -m "Precios $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" precios
