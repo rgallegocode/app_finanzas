@@ -1,4 +1,4 @@
-import type { Category, Expense } from '../domain/types';
+import type { Category, Expense, Holding, Income, InvestmentOp } from '../domain/types';
 import { decimalSeparator, formatDate } from './format';
 
 export interface CsvLabels {
@@ -12,6 +12,20 @@ export interface CsvLabels {
 
 function escape(value: string, sep: string): string {
   return /["\n\r]/.test(value) || value.includes(sep) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+/** Separador y formato numérico según el idioma: con decimal "," se separa con ";". */
+function csvFormat(locale: string) {
+  const sep = decimalSeparator(locale) === ',' ? ';' : ',';
+  const number = (n: number, decimals: number) =>
+    new Intl.NumberFormat(locale, {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+      useGrouping: false,
+    }).format(n);
+  const join = (rows: string[][]) =>
+    rows.map((r) => r.map((v) => escape(v, sep)).join(sep)).join('\r\n');
+  return { sep, number, join };
 }
 
 /**
@@ -43,4 +57,66 @@ export function expensesToCsv(
     ]);
   const header = [labels.date, labels.amount, labels.category, labels.note, labels.recurring];
   return [header, ...rows].map((r) => r.map((v) => escape(v, sep)).join(sep)).join('\r\n');
+}
+
+const byDate = <T extends { date: string; createdAt: string }>(a: T, b: T) =>
+  a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt);
+
+/** CSV de ingresos: fecha, importe, nota. */
+export function incomesToCsv(
+  incomes: Income[],
+  labels: Pick<CsvLabels, 'date' | 'amount' | 'note'>,
+  locale: string,
+): string {
+  const { number, join } = csvFormat(locale);
+  const rows = incomes
+    .filter((i) => !i.deleted)
+    .sort(byDate)
+    .map((i) => [formatDate(i.date, locale), number(i.amount / 100, 2), i.note]);
+  return join([[labels.date, labels.amount, labels.note], ...rows]);
+}
+
+export interface InvestmentCsvLabels {
+  date: string;
+  product: string;
+  isin: string;
+  type: string;
+  buy: string;
+  sell: string;
+  amount: string;
+  units: string;
+  note: string;
+}
+
+/** CSV de operaciones de inversión, una fila por compra o venta. */
+export function investmentOpsToCsv(
+  ops: InvestmentOp[],
+  holdings: Holding[],
+  labels: InvestmentCsvLabels,
+  locale: string,
+): string {
+  const { number, join } = csvFormat(locale);
+  const byId = new Map(holdings.map((h) => [h.id, h]));
+  const rows = ops
+    .filter((o) => !o.deleted)
+    .sort(byDate)
+    .map((o) => [
+      formatDate(o.date, locale),
+      byId.get(o.holdingId)?.name ?? '',
+      byId.get(o.holdingId)?.isin ?? '',
+      o.type === 'buy' ? labels.buy : labels.sell,
+      number(o.amount / 100, 2),
+      number(o.units / 1_000_000, 6),
+      o.note,
+    ]);
+  const header = [
+    labels.date,
+    labels.product,
+    labels.isin,
+    labels.type,
+    labels.amount,
+    labels.units,
+    labels.note,
+  ];
+  return join([header, ...rows]);
 }

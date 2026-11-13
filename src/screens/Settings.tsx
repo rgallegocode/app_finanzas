@@ -23,7 +23,7 @@ import { TopBar } from '../components/TopBar';
 import { CATEGORY_COLORS } from '../data/defaults';
 import { allLiveExpenses, deleteCategory, moveCategory, saveCategory } from '../data/repo';
 import type { Category } from '../domain/types';
-import { expensesToCsv } from '../lib/csv';
+import { expensesToCsv, incomesToCsv, investmentOpsToCsv } from '../lib/csv';
 import { todayISO } from '../lib/dates';
 
 export function Settings() {
@@ -51,12 +51,51 @@ export function Settings() {
       },
       settings.locale,
     );
+    download(csv, t('csv.filename'));
+  };
+
+  const exportIncomes = async () => {
+    const all = await db.incomes.toArray();
+    download(
+      incomesToCsv(
+        all,
+        { date: t('csv.date'), amount: t('csv.amount'), note: t('csv.note') },
+        settings.locale,
+      ),
+      t('csv.incomesFilename'),
+    );
+  };
+
+  const exportInvestments = async () => {
+    const [ops, holdings] = await Promise.all([db.investmentOps.toArray(), db.holdings.toArray()]);
+    download(
+      investmentOpsToCsv(
+        ops,
+        holdings,
+        {
+          date: t('csv.date'),
+          product: t('csv.product'),
+          isin: t('csv.isin'),
+          type: t('csv.type'),
+          buy: t('csv.buy'),
+          sell: t('csv.sell'),
+          amount: t('csv.amount'),
+          units: t('csv.units'),
+          note: t('csv.note'),
+        },
+        settings.locale,
+      ),
+      t('csv.investmentsFilename'),
+    );
+  };
+
+  const download = (csv: string, name: string) => {
     // BOM para que Excel detecte UTF-8 (tildes y ñ).
     const blob = new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${t('csv.filename')}-${todayISO()}.csv`;
+    a.download = `${name}-${todayISO()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     toast(t('settings.exported'));
@@ -142,6 +181,16 @@ export function Settings() {
             )}
             <button type="button" className="settings-link" onClick={() => void exportCsv()}>
               <Download aria-hidden /> {t('settings.export')}
+            </button>
+            <button type="button" className="settings-link" onClick={() => void exportIncomes()}>
+              <Download aria-hidden /> {t('settings.exportIncomes')}
+            </button>
+            <button
+              type="button"
+              className="settings-link"
+              onClick={() => void exportInvestments()}
+            >
+              <Download aria-hidden /> {t('settings.exportInvestments')}
             </button>
           </div>
         </section>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Category, Expense } from '../domain/types';
-import { expensesToCsv } from './csv';
+import { expensesToCsv, incomesToCsv, investmentOpsToCsv } from './csv';
 
 const labels = {
   date: 'fecha',
@@ -63,5 +63,74 @@ describe('expensesToCsv', () => {
     expect(
       expensesToCsv([e('1', '2026-11-01', 123456)], cats, labels, 'en-GB').split('\r\n')[1],
     ).toBe('01/11/2026,1234.56,Cafés,,');
+  });
+});
+
+describe('investmentOpsToCsv', () => {
+  it('una fila por operación con producto, ISIN y participaciones con 6 decimales', () => {
+    const csv = investmentOpsToCsv(
+      [
+        {
+          id: 'o1',
+          holdingId: 'h1',
+          date: '2026-11-05',
+          type: 'buy',
+          amount: 15000,
+          units: 11_941_573,
+          note: '',
+          createdAt: '2026-11-05T10:00:00.000Z',
+          updatedAt: '',
+          deleted: false,
+        },
+      ],
+      [
+        {
+          id: 'h1',
+          isin: 'IE000ZYRH0Q7',
+          name: 'iShares Dev World',
+          color: '',
+          order: 0,
+          updatedAt: '',
+          deleted: false,
+        },
+      ],
+      {
+        date: 'fecha',
+        product: 'producto',
+        isin: 'isin',
+        type: 'tipo',
+        buy: 'compra',
+        sell: 'venta',
+        amount: 'importe',
+        units: 'participaciones',
+        note: 'nota',
+      },
+      'es-ES',
+    );
+    expect(csv.split('\r\n')).toEqual([
+      'fecha;producto;isin;tipo;importe;participaciones;nota',
+      '05/11/2026;iShares Dev World;IE000ZYRH0Q7;compra;150,00;11,941573;',
+    ]);
+  });
+});
+
+describe('incomesToCsv', () => {
+  it('fecha, importe y nota', () => {
+    const csv = incomesToCsv(
+      [
+        {
+          id: 'i1',
+          date: '2026-11-01',
+          amount: 215000,
+          note: 'Nómina',
+          createdAt: '',
+          updatedAt: '',
+          deleted: false,
+        },
+      ],
+      { date: 'fecha', amount: 'importe', note: 'nota' },
+      'es-ES',
+    );
+    expect(csv).toBe('fecha;importe;nota\r\n01/11/2026;2150,00;Nómina');
   });
 });
