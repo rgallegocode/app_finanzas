@@ -6,6 +6,8 @@ export class FakeSpreadsheetStore {
   spreadsheets = new Map<string, Record<TableName, Cell[][]>>();
   /** Fallos programados: el siguiente append escribe pero la respuesta se pierde. */
   loseNextAppendResponse = false;
+  /** Versión de cada hoja: sube con cada escritura, como `version` en Drive. */
+  versions = new Map<string, number>();
   calls: string[] = [];
 
   rows(table: TableName, id = this.onlyId()): Cell[][] {
@@ -31,6 +33,7 @@ export class FakeSpreadsheetStore {
       if (!s) throw new ApiError(404, 'not found');
       return s;
     };
+    const bump = (id: string) => this.versions.set(id, (this.versions.get(id) ?? 0) + 1);
     return {
       account: async () => {
         check('account');
@@ -48,6 +51,11 @@ export class FakeSpreadsheetStore {
           Object.fromEntries(TABLES.map((t) => [t, []])) as unknown as Record<TableName, Cell[][]>,
         );
         return id;
+      },
+      revision: async (id) => {
+        check('revision');
+        sheet(id);
+        return String(this.versions.get(id) ?? 0);
       },
       prepare: async (id) => {
         check('prepare');
@@ -69,6 +77,7 @@ export class FakeSpreadsheetStore {
         let last = s[table].length;
         while (last > 0 && s[table][last - 1]!.length === 0) last--;
         s[table].splice(last, s[table].length - last, ...structuredClone(rows));
+        bump(id);
         if (this.loseNextAppendResponse) {
           this.loseNextAppendResponse = false;
           throw new NetworkError();
@@ -79,12 +88,14 @@ export class FakeSpreadsheetStore {
         check('update');
         const s = sheet(id);
         for (const u of updates) s[u.table][u.row - 2] = structuredClone(u.values);
+        if (updates.length) bump(id);
       },
       clearRows: async (id, rows) => {
         if (rows.length === 0) return;
         check('clear');
         const s = sheet(id);
         for (const r of rows) s[r.table][r.row - 2] = [];
+        bump(id);
       },
     };
   }

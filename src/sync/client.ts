@@ -37,6 +37,11 @@ export interface SheetsClient {
   /** Busca la hoja "Finanzas App" creada por esta app (scope drive.file). */
   findSpreadsheet(): Promise<string | null>;
   createSpreadsheet(): Promise<string>;
+  /**
+   * Versión del archivo en Drive (files.get `version`): crece con cada cambio, venga de donde
+   * venga. Sirve para saber, con una petición mínima, si hace falta descargar la hoja.
+   */
+  revision(spreadsheetId: string): Promise<string>;
   /** Comprueba que existen todas las pestañas con cabecera; crea las que falten. Devuelve la versión del esquema. */
   prepare(spreadsheetId: string): Promise<number>;
   /** Lee las filas de datos (desde la 2) de varias tablas en una sola petición. */

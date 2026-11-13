@@ -39,8 +39,12 @@ export function planPush(
   return { updates, appends };
 }
 
+/** Aunque la hoja no haya cambiado, se descarga entera al menos cada 15 minutos por seguridad. */
+export const FULL_PULL_INTERVAL_MS = 15 * 60 * 1000;
+
 export interface SyncEngineOptions {
   isOnline?: () => boolean;
+  now?: () => number;
   today?: () => string;
   onAuthError?: () => void;
   onAccount?: (email: string) => void;
@@ -60,6 +64,9 @@ export class SyncEngine {
   private running: Promise<void> | null = null;
   private again = false;
   private prepared = false;
+  /** Versión de la hoja justo antes de la última descarga completa sin subidas posteriores. */
+  private cleanRevision: string | null = null;
+  private lastFullPullAt = 0;
 
   constructor(
     private readonly db: FinanzasDB,
@@ -120,9 +127,17 @@ export class SyncEngine {
     this.setState({ status: 'syncing', error: null });
     try {
       const id = await this.ensureSpreadsheet();
-      const rowIndex = await this.pull(id);
-      await generateRecurringExpenses(this.db, this.options.today?.());
-      await this.push(id, rowIndex);
+      if (!(await this.canSkip(id))) {
+        // La versión se lee ANTES de descargar: si alguien escribe durante la descarga, la
+        // versión cambia y la próxima vez se vuelve a descargar.
+        const revision = await this.client.revision(id);
+        const rowIndex = await this.pull(id);
+        await generateRecurringExpenses(this.db, this.options.today?.());
+        const pushed = await this.push(id, rowIndex);
+        this.lastFullPullAt = this.now();
+        // Si hemos subido algo, la versión ya no es la leída: la próxima vez se descarga.
+        this.cleanRevision = pushed ? null : revision;
+      }
       await this.refreshPending();
       this.setState({ status: 'synced', lastSyncAt: new Date().toISOString() });
     } catch (err) {
@@ -136,6 +151,21 @@ export class SyncEngine {
         this.setState({ status: 'error', error: err instanceof Error ? err.message : String(err) });
       }
     }
+  }
+
+  private now(): number {
+    return this.options.now?.() ?? Date.now();
+  }
+
+  /**
+   * Evita descargar todas las pestañas si no hay nada que subir y la hoja no ha cambiado desde la
+   * última descarga: basta una petición de unos bytes a Drive en vez de leer todo el historial.
+   */
+  private async canSkip(id: string): Promise<boolean> {
+    if (this.cleanRevision === null) return false;
+    if (this.now() - this.lastFullPullAt > FULL_PULL_INTERVAL_MS) return false;
+    if ((await this.db.outbox.count()) > 0) return false;
+    return (await this.client.revision(id)) === this.cleanRevision;
   }
 
   /** Comprueba la cuenta, localiza o crea la hoja y la deja lista. Devuelve su id. */
@@ -252,9 +282,10 @@ export class SyncEngine {
     return index;
   }
 
-  private async push(id: string, index: Map<TableName, Map<string, number>>): Promise<void> {
+  /** Sube la cola de pendientes. Devuelve si se escribió algo en la hoja. */
+  private async push(id: string, index: Map<TableName, Map<string, number>>): Promise<boolean> {
     const entries = await this.db.outbox.toArray();
-    if (entries.length === 0) return;
+    if (entries.length === 0) return false;
 
     const sent: { table: TableName; record: Syncable }[] = [];
     const allUpdates: { table: TableName; row: number; values: Cell[] }[] = [];
@@ -295,10 +326,12 @@ export class SyncEngine {
         }
       },
     );
+    return true;
   }
 
   /** Para el botón "Volver a conectar": tras obtener un token nuevo, reintentar. */
   reset(): void {
     this.prepared = false;
+    this.cleanRevision = null;
   }
 }

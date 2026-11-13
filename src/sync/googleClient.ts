@@ -111,6 +111,13 @@ export function createGoogleClient(
       return res.spreadsheetId;
     },
 
+    async revision(id) {
+      const res = await call<{ version?: string }>(
+        `${DRIVE}/${enc(id)}?${q({ fields: 'version' })}`,
+      );
+      return String(res.version ?? '');
+    },
+
     async prepare(id) {
       const info = await call<{ sheets: { properties: { title: string } }[] }>(
         `${SHEETS}/${id}?${q({ fields: 'sheets.properties.title' })}`,

@@ -9,7 +9,7 @@ import {
   updateExpense,
 } from '../data/repo';
 import type { Expense, Recurring } from '../domain/types';
-import { SyncEngine } from './engine';
+import { FULL_PULL_INTERVAL_MS, SyncEngine } from './engine';
 import { FakeSpreadsheetStore } from './fakeClient';
 import { expensesSchema } from './sheetSchema';
 
@@ -17,12 +17,18 @@ let n = 0;
 const dbs: FinanzasDB[] = [];
 function device(
   store: FakeSpreadsheetStore,
-  opts: { today?: string; offline?: () => boolean; account?: { id: string; email: string } } = {},
+  opts: {
+    today?: string;
+    offline?: () => boolean;
+    account?: { id: string; email: string };
+    now?: () => number;
+  } = {},
 ) {
   const db = new FinanzasDB(`test-${++n}`, true);
   dbs.push(db);
   const engine = new SyncEngine(db, store.client(opts.account, { offline: opts.offline }), {
     today: () => opts.today ?? '2026-11-12',
+    now: opts.now,
   });
   return { db, engine };
 }
@@ -279,5 +285,45 @@ describe('SyncEngine', () => {
       units: 11_941_573,
       amount: 15000,
     });
+  });
+
+  it('si la hoja no ha cambiado no la vuelve a descargar entera', async () => {
+    const store = new FakeSpreadsheetStore();
+    let clock = 0;
+    const a = device(store, { now: () => clock });
+    await addExpense(a.db, { date: '2026-11-12', amount: 100, categoryId: 'cafes', note: '' });
+    await a.engine.sync(); // descarga y sube
+    await a.engine.sync(); // descarga (hubo subida) y queda limpia
+    store.calls = [];
+
+    await a.engine.sync();
+    expect(store.calls).toEqual(['revision']);
+
+    // Otro dispositivo escribe: la versión cambia y se descarga.
+    const b = device(store);
+    await addExpense(b.db, { date: '2026-11-12', amount: 200, categoryId: 'cafes', note: 'B' });
+    await b.engine.sync();
+    store.calls = [];
+    await a.engine.sync();
+    expect(store.calls).toContain('read');
+    expect((await live(a.db)).map((e) => e.note)).toContain('B');
+
+    // Sin cambios, pero han pasado más de 15 minutos: descarga completa de seguridad.
+    await a.engine.sync();
+    store.calls = [];
+    clock += FULL_PULL_INTERVAL_MS + 1;
+    await a.engine.sync();
+    expect(store.calls).toContain('read');
+  });
+
+  it('con cambios locales pendientes nunca se salta la descarga', async () => {
+    const store = new FakeSpreadsheetStore();
+    const a = device(store, { now: () => 0 });
+    await a.engine.sync();
+    await a.engine.sync();
+    await addExpense(a.db, { date: '2026-11-12', amount: 100, categoryId: 'cafes', note: '' });
+    store.calls = [];
+    await a.engine.sync();
+    expect(store.calls).toEqual(expect.arrayContaining(['read', 'append']));
   });
 });
