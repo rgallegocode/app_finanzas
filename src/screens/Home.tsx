@@ -15,6 +15,7 @@ import { useDb } from '../app/session';
 import { useToast } from '../app/toast';
 import { CategoryBars } from '../components/CategoryBars';
 import { ExpenseItem } from '../components/ExpenseItem';
+import { AntHabits } from '../components/AntHabits';
 import { IncomeList } from '../components/Incomes';
 import { SavingsGoalSummary } from '../components/SavingsGoal';
 import { Trends } from '../components/Trends';
@@ -125,6 +126,8 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
         <IncomeList incomes={incomes} editing={editingIncome} setEditing={setEditingIncome} />
 
         {history && <Trends expenses={history} month={month} lookup={lookup} />}
+
+        {month === monthOf(today) && <AntHabits lookup={lookup} />}
 
         {list.length > 0 && (
           <section className="card" aria-labelledby="by-cat">

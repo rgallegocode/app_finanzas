@@ -107,6 +107,10 @@ export const es = {
   'alert.warningNoDays': '{category}: llevas el {percent} del presupuesto',
   'alert.over': '{category}: te has pasado {amount} del presupuesto',
 
+  'ants.title': 'Gastos hormiga',
+  'ants.line': '{category}: {times} veces por semana = {amount} al año',
+  'ants.hint': 'Gastos de hasta 15 € que repites al menos 2 veces por semana (últimos 90 días).',
+
   'add.title': 'Nuevo gasto',
   'add.editTitle': 'Editar gasto',
   'add.amount': 'Importe',
