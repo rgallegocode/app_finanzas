@@ -22,7 +22,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((message: string, action?: Toast['action']) => {
     window.clearTimeout(timer.current);
     setToast({ id: Date.now(), message, action });
-    timer.current = window.setTimeout(() => setToast(null), action ? 6000 : 2600);
+    const long = action || message.length > 40;
+    timer.current = window.setTimeout(() => setToast(null), long ? 6000 : 2600);
   }, []);
 
   return (

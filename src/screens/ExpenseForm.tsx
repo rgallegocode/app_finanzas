@@ -1,17 +1,31 @@
 import { Check, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
-import { currencySymbol, settings, t } from '../app/config';
+import { currencySymbol, fmt, settings, t } from '../app/config';
 import { useCategories, useExpense, useRecentExpenses, useRecurring } from '../app/data';
 import { back, navigate, ROUTES } from '../app/router';
 import { useDb } from '../app/session';
 import { useToast } from '../app/toast';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { TopBar } from '../components/TopBar';
-import { addExpense, deleteExpense, restoreExpense, updateExpense } from '../data/repo';
+import {
+  addExpense,
+  budgetAlertFor,
+  deleteExpense,
+  restoreExpense,
+  updateExpense,
+} from '../data/repo';
+import type { BudgetAlert } from '../domain/alerts';
 import { categoriesByUsage } from '../domain/stats';
 import { todayISO } from '../lib/dates';
 import { centsToInput, parseAmount } from '../lib/money';
 import { decimalSeparator } from '../lib/format';
+
+function alertText(category: string, a: BudgetAlert): string {
+  if (a.status === 'over') return t('alert.over', { category, amount: fmt.money(a.overBy) });
+  return a.daysLeft !== null
+    ? t('alert.warning', { category, percent: fmt.percent(a.ratio), days: a.daysLeft })
+    : t('alert.warningNoDays', { category, percent: fmt.percent(a.ratio) });
+}
 
 /** Alta y edición de gastos. El flujo rápido es: importe → categoría → Guardar. */
 export function ExpenseForm({ id }: { id: string | null }) {
@@ -77,15 +91,14 @@ export function ExpenseForm({ id }: { id: string | null }) {
       return;
     }
     const data = { amount: parsed, categoryId, date: date || today, note: note.trim() };
-    if (existing) {
-      await updateExpense(db, { ...existing, ...data });
-      toast(t('home.updated'));
-      back(ROUTES.home);
-    } else {
-      await addExpense(db, data);
-      toast(t('home.saved'));
-      navigate(ROUTES.home, { replace: true });
-    }
+    if (existing) await updateExpense(db, { ...existing, ...data });
+    else await addExpense(db, data);
+    const alert = await budgetAlertFor(db, data.categoryId, data.date, today);
+    const saved = existing ? t('home.updated') : t('home.saved');
+    const name = categories?.find((c) => c.id === data.categoryId)?.name ?? '';
+    toast(alert ? `${saved}. ${alertText(name, alert)}` : saved);
+    if (existing) back(ROUTES.home);
+    else navigate(ROUTES.home, { replace: true });
   };
 
   return (

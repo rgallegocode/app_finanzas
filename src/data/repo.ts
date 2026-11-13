@@ -1,3 +1,4 @@
+import { budgetAlert, type BudgetAlert } from '../domain/alerts';
 import { budgetId, copyPreviousBudgets } from '../domain/budget';
 import { generateDueExpenses, periodStart } from '../domain/recurring';
 import type {
@@ -12,7 +13,7 @@ import type {
   Setting,
   Syncable,
 } from '../domain/types';
-import { todayISO } from '../lib/dates';
+import { monthOf, monthRange, todayISO } from '../lib/dates';
 import type { TableName } from '../sync/sheetSchema';
 import type { FinanzasDB } from './db';
 
@@ -81,6 +82,23 @@ export async function deleteExpense(db: FinanzasDB, expense: Expense): Promise<v
 
 export async function restoreExpense(db: FinanzasDB, expense: Expense): Promise<void> {
   await save(db, 'expenses', [touch({ ...expense, deleted: false })]);
+}
+
+/** Estado del presupuesto de la categoría del gasto, tras guardarlo (null si no hay que avisar). */
+export async function budgetAlertFor(
+  db: FinanzasDB,
+  categoryId: string,
+  date: string,
+  today = todayISO(),
+): Promise<BudgetAlert | null> {
+  const month = monthOf(date);
+  const budget = await db.budgets.get(budgetId(month, categoryId));
+  if (!budget || budget.deleted) return null;
+  const { start, end } = monthRange(month);
+  const spent = (await db.expenses.where('date').between(start, end, true, true).toArray())
+    .filter((e) => !e.deleted && e.categoryId === categoryId)
+    .reduce((s, e) => s + e.amount, 0);
+  return budgetAlert(budget.amount, spent, date, today);
 }
 
 // ---- Ingresos ----

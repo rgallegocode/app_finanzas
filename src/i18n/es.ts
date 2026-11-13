@@ -102,6 +102,10 @@ export const es = {
   'goal.removed': 'Objetivo eliminado',
   'goal.remove': 'Quitar objetivo',
 
+  'alert.warning': '{category}: llevas el {percent} del presupuesto y faltan {days} días',
+  'alert.warningNoDays': '{category}: llevas el {percent} del presupuesto',
+  'alert.over': '{category}: te has pasado {amount} del presupuesto',
+
   'add.title': 'Nuevo gasto',
   'add.editTitle': 'Editar gasto',
   'add.amount': 'Importe',
