@@ -1,13 +1,20 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { fmt, t } from '../app/config';
-import { useBudgets, useCategoryLookup, useMonthExpenses, useMonthIncomes } from '../app/data';
+import {
+  useBudgets,
+  useCategoryLookup,
+  useExpensesUntil,
+  useMonthExpenses,
+  useMonthIncomes,
+} from '../app/data';
 import { navigate, ROUTES } from '../app/router';
 import { useDb } from '../app/session';
 import { useToast } from '../app/toast';
 import { CategoryBars } from '../components/CategoryBars';
 import { ExpenseItem } from '../components/ExpenseItem';
 import { IncomeList } from '../components/Incomes';
+import { Trends } from '../components/Trends';
 import { MonthPicker } from '../components/MonthPicker';
 import { ProgressBar } from '../components/ProgressBar';
 import { TopBar } from '../components/TopBar';
@@ -23,6 +30,7 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   const budgets = useBudgets(month);
   const lookup = useCategoryLookup();
   const incomes = useMonthIncomes(month) ?? [];
+  const history = useExpensesUntil(month, 6);
   const [editingIncome, setEditingIncome] = useState<Income | 'new' | null>(null);
 
   const today = todayISO();
@@ -101,6 +109,8 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
         </section>
 
         <IncomeList incomes={incomes} editing={editingIncome} setEditing={setEditingIncome} />
+
+        {history && <Trends expenses={history} month={month} lookup={lookup} />}
 
         {list.length > 0 && (
           <section className="card" aria-labelledby="by-cat">

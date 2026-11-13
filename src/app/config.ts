@@ -31,6 +31,19 @@ export const fmt = {
   percent: (ratio: number) => formatPercent(ratio, settings.locale),
   weekday: (day: number) => weekdayName(day, settings.locale),
   price: (price: number) => formatPrice(price, settings),
+  /** Importe redondeado a euros para gráficos: "1.234 €". */
+  moneyShort: (cents: number) =>
+    new Intl.NumberFormat(settings.locale, {
+      style: 'currency',
+      currency: settings.currency,
+      maximumFractionDigits: 0,
+      useGrouping: 'always',
+    } as Intl.NumberFormatOptions).format(cents / 100),
+  /** "nov" */
+  monthShort: (month: string) =>
+    new Intl.DateTimeFormat(settings.locale, { month: 'short' })
+      .format(new Date(`${month}-15T12:00:00`))
+      .replace('.', ''),
   units: (micro: number) => formatUnits(micro, settings.locale),
   signedPercent: (ratio: number) => formatSignedPercent(ratio, settings.locale),
   /** Importe con signo: "+12,30 €" / "−4,00 €". */

@@ -71,6 +71,12 @@ export const es = {
   'income.deleted': 'Ingreso borrado',
   'income.untitled': 'Ingreso',
 
+  'trends.title': 'Evolución',
+  'trends.chart': 'Gasto de los últimos 6 meses',
+  'trends.paceUp': 'Llevas un {percent} más que el mes pasado a estas alturas',
+  'trends.paceDown': 'Llevas un {percent} menos que el mes pasado a estas alturas',
+  'trends.rise': '{category}: +{percent} sobre tu media ({average})',
+
   'add.title': 'Nuevo gasto',
   'add.editTitle': 'Editar gasto',
   'add.amount': 'Importe',

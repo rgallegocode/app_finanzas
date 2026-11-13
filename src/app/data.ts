@@ -13,7 +13,7 @@ import type {
 } from '../domain/types';
 import { PRICES_META_KEY } from '../data/prices';
 import type { PricesFile } from '../lib/prices';
-import { addDays, monthRange, todayISO } from '../lib/dates';
+import { addDays, addMonths, monthRange, todayISO } from '../lib/dates';
 import type { SyncEngine, SyncState } from '../sync/engine';
 import { t } from './config';
 import { useDb } from './session';
@@ -43,6 +43,18 @@ export function useMonthExpenses(month: MonthKey): Expense[] | undefined {
       (e) => !e.deleted,
     );
   }, [db, month]);
+}
+
+/** Gastos de los últimos `months` meses hasta el final de `month` (para la evolución). */
+export function useExpensesUntil(month: MonthKey, months: number): Expense[] | undefined {
+  const db = useDb();
+  return useLiveQuery(async () => {
+    const start = monthRange(addMonths(month, -(months - 1))).start;
+    const { end } = monthRange(month);
+    return (await db.expenses.where('date').between(start, end, true, true).toArray()).filter(
+      (e) => !e.deleted,
+    );
+  }, [db, month, months]);
 }
 
 export function useMonthIncomes(month: MonthKey): Income[] | undefined {
