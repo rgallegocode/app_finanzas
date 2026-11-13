@@ -80,11 +80,15 @@ export function Recurring() {
             );
           })}
         </ul>
-
-        <button type="button" className="btn btn-primary full" onClick={() => setEditing('new')}>
-          <Plus size={18} aria-hidden /> {t('recurring.add')}
-        </button>
       </main>
+      <button
+        type="button"
+        className="fab"
+        aria-label={t('recurring.add')}
+        onClick={() => setEditing('new')}
+      >
+        <Plus size={30} aria-hidden />
+      </button>
 
       <Sheet
         title={editing === 'new' ? t('recurring.new') : t('recurring.edit')}

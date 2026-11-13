@@ -158,10 +158,6 @@ export function Investments() {
           ))}
         </ul>
 
-        <button type="button" className="btn btn-primary full" onClick={() => setAdding(true)}>
-          <Plus size={18} aria-hidden /> {t('inv.add')}
-        </button>
-
         {prices?.generatedAt && (
           <p className="hint">
             {t('inv.pricesUpdated', { time: fmt.time(prices.generatedAt) })}.{' '}
@@ -169,6 +165,14 @@ export function Investments() {
           </p>
         )}
       </main>
+      <button
+        type="button"
+        className="fab"
+        aria-label={t('inv.add')}
+        onClick={() => setAdding(true)}
+      >
+        <Plus size={30} aria-hidden />
+      </button>
 
       <Sheet title={t('inv.new')} open={adding} onClose={() => setAdding(false)}>
         <HoldingForm
@@ -401,11 +405,15 @@ export function HoldingDetail({ id }: { id: string }) {
             ))}
           </ul>
         </section>
-
-        <button type="button" className="btn btn-primary full" onClick={() => setEditingOp('new')}>
-          <Plus size={18} aria-hidden /> {t('inv.addOp')}
-        </button>
       </main>
+      <button
+        type="button"
+        className="fab no-nav"
+        aria-label={t('inv.addOp')}
+        onClick={() => setEditingOp('new')}
+      >
+        <Plus size={30} aria-hidden />
+      </button>
 
       <Sheet
         title={t('inv.editHolding')}

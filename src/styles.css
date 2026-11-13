@@ -1135,3 +1135,11 @@ a.settings-link:hover {
 .settings-list > li + li {
   border-top: 1px solid var(--border);
 }
+
+/* Botón + en pantallas sin barra de navegación (detalle de una inversión). */
+.fab.no-nav {
+  bottom: calc(var(--safe-bottom) + 16px);
+}
+.app:not(.with-nav) .screen:has(+ .fab) {
+  padding-bottom: calc(var(--safe-bottom) + 96px);
+}
