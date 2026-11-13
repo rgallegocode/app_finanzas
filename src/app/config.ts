@@ -66,10 +66,9 @@ export const currencySymbol =
 
 export const REPO_URL = 'https://github.com/rgallegocode/app_finanzas';
 /**
- * precios.json que publica el workflow de precios. En un fork, el workflow de despliegue lo apunta
- * a la rama `precios` de ese fork.
+ * precios.json se publica junto a la app en GitHub Pages (mismo origen, funciona aunque el
+ * repositorio sea privado). VITE_PRICES_URL permite apuntarlo a otro sitio.
  */
 export const PRICES_URL =
-  import.meta.env.VITE_PRICES_URL ||
-  'https://raw.githubusercontent.com/rgallegocode/app_finanzas/precios/precios.json';
+  import.meta.env.VITE_PRICES_URL || `${import.meta.env.BASE_URL}precios.json`;
 export const APP_VERSION = import.meta.env.PACKAGE_VERSION ?? '1.0.0';

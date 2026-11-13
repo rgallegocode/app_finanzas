@@ -35,8 +35,15 @@ jobs:
           # Variable del repositorio (Settings → Secrets and variables → Actions → Variables).
           # Sin ella la app se publica igualmente y funciona en modo demo.
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
-          # Precios de las inversiones que publica el workflow prices.yml en la rama `precios`.
-          VITE_PRICES_URL: https://raw.githubusercontent.com/${{ github.repository }}/precios/precios.json
+      # Los precios de las inversiones (rama `precios`, workflow prices.yml) se sirven junto a la
+      # app: raw.githubusercontent.com no funciona con repositorios privados.
+      - name: Incluir los precios publicados
+        run: |
+          if git fetch --depth=1 origin precios; then
+            git show origin/precios:precios.json > dist/precios.json
+          else
+            echo "Aún no hay rama precios: la app valorará con el precio de la última operación."
+          fi
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

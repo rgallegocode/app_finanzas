@@ -86,8 +86,9 @@ La hoja «Finanzas App» (conserva el nombre original de la app para que otros d
 Las APIs de cotizaciones no se pueden llamar desde el navegador (bloquean CORS) y las oficiales con fondos europeos son de pago. Así que:
 
 1. El workflow [`prices.yml`](.github/workflows/prices.yml) se ejecuta en GitHub Actions cada 30 minutos durante la sesión europea y tres veces al día fuera de ella.
-2. [`scripts/update-prices.ts`](scripts/update-prices.ts) descarga de Yahoo Finance el último precio de cada producto de [`scripts/catalog.json`](scripts/catalog.json) (por ISIN) y publica `precios.json` en la rama `precios`, en un único commit que se sobrescribe.
-3. La app lo descarga al abrirse desde `raw.githubusercontent.com` y lo guarda en IndexedDB para tenerlo sin conexión.
+2. [`scripts/update-prices.ts`](scripts/update-prices.ts) descarga de Yahoo Finance el último precio de cada producto de [`scripts/catalog.json`](scripts/catalog.json) (por ISIN) y lo guarda en la rama `precios`, en un único commit que se sobrescribe.
+3. Si los precios han cambiado, relanza el despliegue, que copia `precios.json` junto a la app en GitHub Pages (funciona aunque el repositorio sea privado).
+4. La app lo descarga al abrirse desde su mismo dominio y lo guarda en IndexedDB para tenerlo sin conexión.
 
 Es un archivo público y anónimo: el catálogo incluye los fondos indexados más habituales, no los de nadie en concreto, y la app no envía nada al pedirlo. Si un producto no está en el catálogo, se valora con el precio de tu última operación (o añade su ISIN y su símbolo de Yahoo a `catalog.json`).
 

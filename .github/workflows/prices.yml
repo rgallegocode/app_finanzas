@@ -1,7 +1,7 @@
 name: Precios de inversiones
 
-# Publica precios.json en la rama `precios`. La app lo descarga de
-# https://raw.githubusercontent.com/<usuario>/<repo>/precios/precios.json al abrirse.
+# Guarda precios.json en la rama `precios` y, si ha cambiado, relanza el despliegue para que se
+# publique junto a la app en GitHub Pages (<sitio>/precios.json), que es de donde lo lee.
 # Las horas de cron son UTC (España: UTC+1 en invierno, UTC+2 en verano).
 on:
   schedule:
@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: precios
@@ -52,3 +53,5 @@ jobs:
           git add precios.json
           git commit -q -m "Precios $(date -u +%Y-%m-%dT%H:%MZ)"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" precios
+          cd ..
+          gh workflow run deploy.yml --ref "${{ github.event.repository.default_branch }}"
