@@ -1,6 +1,6 @@
 import { addDays, monthOf, monthRange, parseISODate, daysInMonth } from '../lib/dates';
 import { nextOccurrence } from './schedule';
-import type { Cents, ISODate, Recurring } from './types';
+import type { Cents, ISODate, MonthKey, Recurring } from './types';
 
 /** Objetivo de ahorro mensual: un porcentaje de los ingresos o una cantidad fija. */
 export type SavingsGoal = { kind: 'percent'; value: number } | { kind: 'amount'; value: Cents };
@@ -81,4 +81,47 @@ export function spendingAllowance(input: {
     daysLeft,
     perDay: available > 0 ? Math.floor(available / daysLeft) : 0,
   };
+}
+
+export interface HomeSummary {
+  /** Lo que puedes gastar (negativo si te has pasado); null si no hay con qué calcularlo. */
+  available: Cents | null;
+  /** De dónde sale `available`: tu objetivo de ahorro o el presupuesto del mes. */
+  source: 'goal' | 'budget' | null;
+  /** `available` repartido entre los días que quedan; null fuera del mes en curso. */
+  perDay: Cents | null;
+  /** Dinero del mes: ingresos − gastos; null si no hay ingresos apuntados. */
+  balance: Cents | null;
+  /** Presupuesto − gastado; null sin presupuesto. */
+  budgetLeft: Cents | null;
+}
+
+/**
+ * Las cifras de Inicio. «Puedes gastar» usa el objetivo de ahorro si lo tienes (y hay ingresos)
+ * en el mes en curso; si no, lo que te queda del presupuesto.
+ */
+export function homeSummary(input: {
+  month: MonthKey;
+  today: ISODate;
+  income: Cents;
+  spent: Cents;
+  budgeted: Cents;
+  goal: SavingsGoal | null;
+  pendingRecurring: Cents;
+}): HomeSummary {
+  const current = input.month === monthOf(input.today);
+  const budgetLeft = input.budgeted > 0 ? input.budgeted - input.spent : null;
+  const balance = input.income > 0 ? input.income - input.spent : null;
+  if (current && input.goal && input.income > 0) {
+    const a = spendingAllowance({ ...input, goal: input.goal });
+    return { available: a.available, source: 'goal', perDay: a.perDay, balance, budgetLeft };
+  }
+  if (budgetLeft !== null) {
+    const { y, m, d } = parseISODate(input.today);
+    const perDay = current
+      ? Math.max(0, Math.floor(budgetLeft / (daysInMonth(y, m) - d + 1)))
+      : null;
+    return { available: budgetLeft, source: 'budget', perDay, balance, budgetLeft };
+  }
+  return { available: null, source: null, perDay: null, balance, budgetLeft };
 }

@@ -1,8 +1,8 @@
 import { Check, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { currencySymbol, fmt, settings, t } from '../app/config';
-import { useCategories, useExpense, useRecentExpenses, useRecurring } from '../app/data';
-import { back, navigate, ROUTES } from '../app/router';
+import { useCategories, useExpense, useIncome, useRecentExpenses, useRecurring } from '../app/data';
+import { back, ROUTES } from '../app/router';
 import { useDb } from '../app/session';
 import { useToast } from '../app/toast';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -11,7 +11,10 @@ import {
   addExpense,
   budgetAlertFor,
   deleteExpense,
+  deleteIncome,
   restoreExpense,
+  restoreIncome,
+  saveIncome,
   updateExpense,
 } from '../data/repo';
 import type { BudgetAlert } from '../domain/alerts';
@@ -19,6 +22,9 @@ import { categoriesByUsage } from '../domain/stats';
 import { todayISO } from '../lib/dates';
 import { centsToInput, parseAmount } from '../lib/money';
 import { decimalSeparator } from '../lib/format';
+import { successFeedback } from '../lib/feedback';
+
+export type EntryKind = 'expense' | 'income';
 
 function alertText(category: string, a: BudgetAlert): string {
   if (a.status === 'over') return t('alert.over', { category, amount: fmt.money(a.overBy) });
@@ -27,11 +33,18 @@ function alertText(category: string, a: BudgetAlert): string {
     : t('alert.warningNoDays', { category, percent: fmt.percent(a.ratio) });
 }
 
-/** Alta y edición de gastos. El flujo rápido es: importe → categoría → Guardar. */
-export function ExpenseForm({ id }: { id: string | null }) {
+/**
+ * Alta y edición de gastos e ingresos. El flujo rápido es: importe → categoría → Guardar.
+ * Un alta nueva empieza siempre como gasto; el selector de arriba la cambia a ingreso.
+ */
+export function ExpenseForm({ id, kind: initialKind }: { id: string | null; kind: EntryKind }) {
   const db = useDb();
   const toast = useToast();
-  const existing = useExpense(id);
+  const [kind, setKind] = useState<EntryKind>(initialKind);
+  const isIncome = kind === 'income';
+  const existingExpense = useExpense(isIncome ? null : id);
+  const existingIncome = useIncome(isIncome ? id : null);
+  const existing = isIncome ? existingIncome : existingExpense;
   const categories = useCategories();
   const recent = useRecentExpenses();
   const recurring = useRecurring();
@@ -49,7 +62,7 @@ export function ExpenseForm({ id }: { id: string | null }) {
   if (existing && loadedId !== existing.id) {
     setLoadedId(existing.id);
     setAmount(centsToInput(existing.amount, settings.locale));
-    setCategoryId(existing.categoryId);
+    if (existingExpense) setCategoryId(existingExpense.categoryId);
     setDate(existing.date);
     setNote(existing.note);
   }
@@ -63,10 +76,18 @@ export function ExpenseForm({ id }: { id: string | null }) {
     .slice()
     .sort((a, b) => (order ?? []).indexOf(a.id) - (order ?? []).indexOf(b.id));
 
+  const title = isIncome
+    ? id
+      ? t('income.edit')
+      : t('income.new')
+    : id
+      ? t('add.editTitle')
+      : t('add.title');
+
   if (id && existing === null) {
     return (
       <>
-        <TopBar title={t('add.editTitle')} showBack />
+        <TopBar title={title} showBack />
         <main className="screen">
           <p className="empty">404</p>
         </main>
@@ -75,8 +96,8 @@ export function ExpenseForm({ id }: { id: string | null }) {
   }
 
   const parsed = parseAmount(amount);
-  const generatedBy = existing?.recurringId
-    ? recurring?.find((r) => r.id === existing.recurringId)
+  const generatedBy = existingExpense?.recurringId
+    ? recurring?.find((r) => r.id === existingExpense.recurringId)
     : undefined;
 
   const submit = async (e?: FormEvent) => {
@@ -86,26 +107,72 @@ export function ExpenseForm({ id }: { id: string | null }) {
       amountRef.current?.focus();
       return;
     }
-    if (!categoryId) {
+    if (!isIncome && !categoryId) {
       setError(t('add.pickCategory'));
       return;
     }
-    const data = { amount: parsed, categoryId, date: date || today, note: note.trim() };
-    if (existing) await updateExpense(db, { ...existing, ...data });
-    else await addExpense(db, data);
-    const alert = await budgetAlertFor(db, data.categoryId, data.date, today);
-    const saved = existing ? t('home.updated') : t('home.saved');
-    const name = categories?.find((c) => c.id === data.categoryId)?.name ?? '';
-    toast(alert ? `${saved}. ${alertText(name, alert)}` : saved);
-    if (existing) back(ROUTES.home);
-    else navigate(ROUTES.home, { replace: true });
+    // Antes de cualquier await: iOS solo deja sonar y vibrar dentro del propio toque.
+    if (!existing) successFeedback();
+    const base = { amount: parsed, date: date || today, note: note.trim() };
+    if (isIncome) {
+      await saveIncome(db, { ...base, id: existingIncome?.id });
+      toast(t('income.saved'));
+    } else {
+      const data = { ...base, categoryId: categoryId! };
+      if (existingExpense) await updateExpense(db, { ...existingExpense, ...data });
+      else await addExpense(db, data);
+      const alert = await budgetAlertFor(db, data.categoryId, data.date, today);
+      const saved = existingExpense ? t('home.updated') : t('home.saved');
+      const name = categories?.find((c) => c.id === data.categoryId)?.name ?? '';
+      toast(alert ? `${saved}. ${alertText(name, alert)}` : saved);
+    }
+    // Volver atrás (y no abrir Inicio de nuevo) te deja donde estabas, con tu scroll.
+    back(ROUTES.home);
+  };
+
+  const remove = async () => {
+    if (existingIncome) {
+      const income = existingIncome;
+      await deleteIncome(db, income);
+      toast(t('income.deleted'), {
+        label: t('common.undo'),
+        run: () => void restoreIncome(db, income),
+      });
+    } else if (existingExpense) {
+      const expense = existingExpense;
+      await deleteExpense(db, expense);
+      toast(t('home.deleted'), {
+        label: t('common.undo'),
+        run: () => void restoreExpense(db, expense),
+      });
+    }
+    back(ROUTES.home);
   };
 
   return (
     <>
-      <TopBar title={id ? t('add.editTitle') : t('add.title')} showBack />
+      <TopBar title={title} showBack />
       <main className="screen add-screen">
         <form onSubmit={submit} noValidate>
+          {!id && (
+            <fieldset className="segmented kind-switch">
+              <legend className="sr-only">{t('add.kind')}</legend>
+              {(['expense', 'income'] as const).map((k) => (
+                <label key={k} className={kind === k ? 'selected' : undefined}>
+                  <input
+                    type="radio"
+                    name="entry-kind"
+                    checked={kind === k}
+                    onChange={() => {
+                      setKind(k);
+                      setError(null);
+                    }}
+                  />
+                  {k === 'income' ? t('add.kindIncome') : t('add.kindExpense')}
+                </label>
+              ))}
+            </fieldset>
+          )}
           <label className="amount-field">
             <span className="sr-only">{t('add.amount')}</span>
             <input
@@ -128,29 +195,31 @@ export function ExpenseForm({ id }: { id: string | null }) {
             </span>
           </label>
 
-          <fieldset className="chips">
-            <legend className="sr-only">{t('add.category')}</legend>
-            {chips.map((c) => {
-              const selected = c.id === categoryId;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`chip${selected ? ' selected' : ''}`}
-                  style={selected ? { borderColor: c.color } : undefined}
-                  aria-pressed={selected}
-                  onClick={() => {
-                    setCategoryId(c.id);
-                    setError(null);
-                  }}
-                >
-                  <CategoryIcon category={c} size={36} />
-                  <span>{c.name}</span>
-                  {selected && <Check className="chip-check" size={16} aria-hidden />}
-                </button>
-              );
-            })}
-          </fieldset>
+          {!isIncome && (
+            <fieldset className="chips">
+              <legend className="sr-only">{t('add.category')}</legend>
+              {chips.map((c) => {
+                const selected = c.id === categoryId;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`chip${selected ? ' selected' : ''}`}
+                    style={selected ? { borderColor: c.color } : undefined}
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setCategoryId(c.id);
+                      setError(null);
+                    }}
+                  >
+                    <CategoryIcon category={c} size={36} />
+                    <span>{c.name}</span>
+                    {selected && <Check className="chip-check" size={16} aria-hidden />}
+                  </button>
+                );
+              })}
+            </fieldset>
+          )}
 
           <div className="row-fields">
             <label className="field">
@@ -169,7 +238,7 @@ export function ExpenseForm({ id }: { id: string | null }) {
                 type="text"
                 value={note}
                 maxLength={120}
-                placeholder={t('add.notePlaceholder')}
+                placeholder={isIncome ? t('income.notePlaceholder') : t('add.notePlaceholder')}
                 enterKeyHint="done"
                 onChange={(e) => setNote(e.target.value)}
               />
@@ -190,14 +259,7 @@ export function ExpenseForm({ id }: { id: string | null }) {
               <button
                 type="button"
                 className="btn btn-danger-outline"
-                onClick={async () => {
-                  await deleteExpense(db, existing);
-                  toast(t('home.deleted'), {
-                    label: t('common.undo'),
-                    run: () => void restoreExpense(db, existing),
-                  });
-                  back(ROUTES.home);
-                }}
+                onClick={() => void remove()}
               >
                 <Trash2 size={18} aria-hidden /> {t('common.delete')}
               </button>

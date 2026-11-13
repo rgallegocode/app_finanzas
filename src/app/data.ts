@@ -76,6 +76,11 @@ export function useMonthIncomes(month: MonthKey): Income[] | undefined {
   }, [db, month]);
 }
 
+export function useIncome(id: string | null): Income | null | undefined {
+  const db = useDb();
+  return useLiveQuery(async () => (id ? ((await db.incomes.get(id)) ?? null) : null), [db, id]);
+}
+
 export function useRecentExpenses(days = 90): Expense[] | undefined {
   const db = useDb();
   return useLiveQuery(async () => {

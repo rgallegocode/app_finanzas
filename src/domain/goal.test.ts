@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { goalToText, parseGoal, pendingRecurring, spendingAllowance } from './goal';
+import { goalToText, homeSummary, parseGoal, pendingRecurring, spendingAllowance } from './goal';
 import type { Recurring } from './types';
 
 describe('parseGoal', () => {
@@ -78,5 +78,45 @@ describe('spendingAllowance', () => {
     expect(a.available).toBe(-10000);
     expect(a.perDay).toBe(0);
     expect(a.daysLeft).toBe(1);
+  });
+});
+
+describe('homeSummary', () => {
+  const base = {
+    month: '2026-11',
+    today: '2026-11-13',
+    income: 200000,
+    spent: 50000,
+    budgeted: 100000,
+    goal: null,
+    pendingRecurring: 0,
+  };
+
+  it('con objetivo e ingresos usa el objetivo', () => {
+    const s = homeSummary({
+      ...base,
+      goal: { kind: 'percent', value: 0.2 },
+      pendingRecurring: 9000,
+    });
+    expect(s.source).toBe('goal');
+    expect(s.available).toBe(200000 - 40000 - 50000 - 9000);
+    expect(s.perDay).toBe(Math.floor(101000 / 18));
+    expect(s.balance).toBe(150000);
+    expect(s.budgetLeft).toBe(50000);
+  });
+
+  it('sin objetivo usa el presupuesto', () => {
+    const s = homeSummary(base);
+    expect(s).toMatchObject({ source: 'budget', available: 50000, perDay: Math.floor(50000 / 18) });
+  });
+
+  it('en un mes pasado no hay cifra al día ni objetivo', () => {
+    const s = homeSummary({ ...base, month: '2026-10', goal: { kind: 'percent', value: 0.2 } });
+    expect(s).toMatchObject({ source: 'budget', perDay: null });
+  });
+
+  it('sin objetivo ni presupuesto no hay disponible', () => {
+    const s = homeSummary({ ...base, budgeted: 0, income: 0 });
+    expect(s).toMatchObject({ available: null, source: null, balance: null });
   });
 });

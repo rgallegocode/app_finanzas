@@ -5,6 +5,8 @@ import { useSession } from './app/session';
 import { BottomNav } from './components/BottomNav';
 import { currentMonth } from './lib/dates';
 import { Budget } from './screens/Budget';
+import { CategoryExpenses } from './screens/CategoryExpenses';
+import { Details } from './screens/Details';
 import { ExpenseForm } from './screens/ExpenseForm';
 import { Home } from './screens/Home';
 import { HoldingDetail, Investments } from './screens/Investments';
@@ -21,19 +23,31 @@ export function App() {
   if (path === ROUTES.privacy) return <Privacy />;
   if (!mode) return <Welcome />;
 
-  const editMatch = /^\/gasto\/(.+)$/.exec(path);
+  const editMatch = /^\/(gasto|ingreso)\/(.+)$/.exec(path);
+  const categoryMatch = /^\/categoria\/(.+)$/.exec(path);
   const holdingMatch = /^\/inversiones\/(.+)$/.exec(path);
   let screen;
   let nav = true;
   if (path === ROUTES.add || editMatch) {
     screen = (
       <ExpenseForm
-        key={editMatch?.[1] ?? 'new'}
-        id={editMatch ? decodeURIComponent(editMatch[1]!) : null}
+        key={editMatch?.[2] ?? 'new'}
+        id={editMatch ? decodeURIComponent(editMatch[2]!) : null}
+        kind={editMatch?.[1] === 'ingreso' ? 'income' : 'expense'}
       />
     );
     nav = false;
-  } else if (path === ROUTES.budget) screen = <Budget month={month} setMonth={setMonth} />;
+  } else if (categoryMatch) {
+    screen = (
+      <CategoryExpenses
+        categoryId={decodeURIComponent(categoryMatch[1]!)}
+        month={month}
+        setMonth={setMonth}
+      />
+    );
+    nav = false;
+  } else if (path === ROUTES.details) screen = <Details month={month} setMonth={setMonth} />;
+  else if (path === ROUTES.budget) screen = <Budget month={month} setMonth={setMonth} />;
   else if (path === ROUTES.recurring) screen = <Recurring />;
   else if (path === ROUTES.investments) screen = <Investments />;
   else if (holdingMatch) {

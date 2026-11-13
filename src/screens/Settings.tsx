@@ -25,6 +25,7 @@ import { allLiveExpenses, deleteCategory, moveCategory, saveCategory } from '../
 import type { Category } from '../domain/types';
 import { expensesToCsv, incomesToCsv, investmentOpsToCsv } from '../lib/csv';
 import { todayISO } from '../lib/dates';
+import { feedbackEnabled, setFeedbackEnabled, successFeedback } from '../lib/feedback';
 
 export function Settings() {
   const db = useDb();
@@ -35,6 +36,7 @@ export function Settings() {
   const spreadsheetId = useMeta<string>('spreadsheetId');
   const email = useMeta<string>('accountEmail');
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
+  const [feedback, setFeedback] = useState(feedbackEnabled);
 
   const exportCsv = async () => {
     const all = await db.categories.toArray();
@@ -158,6 +160,27 @@ export function Settings() {
           >
             <Plus size={18} aria-hidden /> {t('settings.addCategory')}
           </button>
+        </section>
+
+        <section aria-labelledby="prefs">
+          <h2 id="prefs" className="section-title">
+            {t('settings.preferences')}
+          </h2>
+          <div className="card settings-list">
+            <label className="settings-link settings-toggle">
+              <span className="grow">{t('settings.feedback')}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={feedback}
+                onChange={(e) => {
+                  setFeedbackEnabled(e.target.checked);
+                  setFeedback(e.target.checked);
+                  if (e.target.checked) successFeedback();
+                }}
+              />
+            </label>
+          </div>
         </section>
 
         <section aria-labelledby="data">

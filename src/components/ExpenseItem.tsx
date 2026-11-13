@@ -1,7 +1,7 @@
-import { Repeat, Trash2 } from 'lucide-react';
-import { useRef, useState, type PointerEvent } from 'react';
+import { HandCoins, Repeat, Trash2 } from 'lucide-react';
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { fmt, t } from '../app/config';
-import type { Category, Expense } from '../domain/types';
+import type { Category, Expense, Income } from '../domain/types';
 import { CategoryIcon } from './CategoryIcon';
 
 const DELETE_THRESHOLD = 96;
@@ -15,6 +15,73 @@ export function ExpenseItem({
 }: {
   expense: Expense;
   category: Category;
+  onOpen: () => void;
+  onDelete: () => void;
+}) {
+  const label = expense.note || category.name;
+  return (
+    <MovementRow
+      icon={<CategoryIcon category={category} />}
+      title={label}
+      sub={expense.note ? category.name : undefined}
+      badge={
+        expense.recurringId ? <Repeat className="recurring-badge" size={16} aria-hidden /> : null
+      }
+      amount={fmt.money(expense.amount)}
+      ariaLabel={`${label}, ${category.name}, ${fmt.money(expense.amount)}${expense.recurringId ? `, ${t('common.recurringBadge')}` : ''}`}
+      onOpen={onOpen}
+      onDelete={onDelete}
+    />
+  );
+}
+
+/** Fila de ingreso: igual que la de gasto, con el importe en verde y en positivo. */
+export function IncomeItem({
+  income,
+  onOpen,
+  onDelete,
+}: {
+  income: Income;
+  onOpen: () => void;
+  onDelete: () => void;
+}) {
+  const label = income.note || t('income.untitled');
+  const amount = `+${fmt.money(income.amount)}`;
+  return (
+    <MovementRow
+      icon={
+        <span className="cat-icon income-icon" aria-hidden>
+          <HandCoins size={22} />
+        </span>
+      }
+      title={label}
+      amount={amount}
+      positive
+      ariaLabel={`${t('income.untitled')}: ${label}, ${amount}`}
+      onOpen={onOpen}
+      onDelete={onDelete}
+    />
+  );
+}
+
+function MovementRow({
+  icon,
+  title,
+  sub,
+  badge,
+  amount,
+  positive = false,
+  ariaLabel,
+  onOpen,
+  onDelete,
+}: {
+  icon: ReactNode;
+  title: string;
+  sub?: string;
+  badge?: ReactNode;
+  amount: string;
+  positive?: boolean;
+  ariaLabel: string;
   onOpen: () => void;
   onDelete: () => void;
 }) {
@@ -56,7 +123,6 @@ export function ExpenseItem({
     } else setDx(0);
   };
 
-  const label = expense.note || category.name;
   return (
     <li className="expense-item">
       <div
@@ -90,15 +156,15 @@ export function ExpenseItem({
             onDelete();
           }
         }}
-        aria-label={`${label}, ${category.name}, ${fmt.money(expense.amount)}${expense.recurringId ? `, ${t('common.recurringBadge')}` : ''}`}
+        aria-label={ariaLabel}
       >
-        <CategoryIcon category={category} />
+        {icon}
         <span className="expense-text">
-          <span className="expense-title">{label}</span>
-          {expense.note && <span className="expense-sub">{category.name}</span>}
+          <span className="expense-title">{title}</span>
+          {sub && <span className="expense-sub">{sub}</span>}
         </span>
-        {expense.recurringId && <Repeat className="recurring-badge" size={16} aria-hidden />}
-        <span className="amount">{fmt.money(expense.amount)}</span>
+        {badge}
+        <span className={`amount${positive ? ' positive' : ''}`}>{amount}</span>
       </button>
     </li>
   );

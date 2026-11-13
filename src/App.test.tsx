@@ -50,15 +50,49 @@ async function openDemo() {
     </SessionProvider>,
   );
   await user.click(await screen.findByRole('button', { name: 'Probar la demo' }));
-  await screen.findByText(/Gastado en/, {}, { timeout: 5000 });
+  await screen.findByText('Puedes gastar', {}, { timeout: 5000 });
   return user;
 }
 
 describe('App (modo demo)', () => {
-  it('muestra el resumen del mes con ingresos, ahorro y lo que puedes gastar', async () => {
-    await openDemo();
+  it('Inicio va al grano y el detalle del mes está en Detalles', async () => {
+    const user = await openDemo();
+    expect(await screen.findByText('Al día')).toBeTruthy();
+    expect(await screen.findByText('Dinero del mes')).toBeTruthy();
+    expect(screen.queryByText(/Gastado en/)).toBeNull();
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    expect(within(nav).queryByRole('link', { name: 'Añadir' })).toBeNull();
+    await user.click(within(nav).getByRole('link', { name: 'Detalles' }));
+    expect(await screen.findByText(/Gastado en/)).toBeTruthy();
     expect(await screen.findByText(/Ingresos 2\.150,00 €/)).toBeTruthy();
-    expect(await screen.findByText(/Puedes gastar|Te has comido/)).toBeTruthy();
+    expect(await screen.findByText(/Puedes gastar .* este mes|Te has comido/)).toBeTruthy();
+  });
+
+  it('el + abre siempre un gasto; el selector lo cambia a ingreso', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('button', { name: 'Añadir gasto' }));
+    expect(await screen.findByRole('heading', { name: 'Nuevo gasto' })).toBeTruthy();
+    expect((screen.getByRole('radio', { name: 'Gasto' }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole('button', { name: /Cafés/ })).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: 'Ingreso' }));
+    expect(screen.getByRole('heading', { name: 'Nuevo ingreso' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Cafés/ })).toBeNull();
+    await user.type(screen.getByLabelText(/Importe/), '45');
+    await user.type(screen.getByLabelText('Nota'), 'Bizum');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText(/Ingreso guardado/)).toBeTruthy();
+    expect(await screen.findAllByText('+45,00 €')).not.toHaveLength(0);
+  });
+
+  it('al pulsar una categoría se ven solo sus gastos', async () => {
+    const user = await openDemo();
+    const bars = await screen.findByRole('region', { name: 'Por categoría' }).catch(() => null);
+    const scope = bars ?? document.body;
+    const first = within(scope as HTMLElement).getAllByRole('button')[0]!;
+    const name = first.querySelector('.cat-bar-name')!.textContent!;
+    await user.click(first);
+    expect(await screen.findByRole('heading', { name })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Volver' })).toBeTruthy();
   });
 
   it('apunta un gasto en tres pasos: importe, categoría y guardar', async () => {

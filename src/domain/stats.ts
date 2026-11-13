@@ -1,5 +1,5 @@
-import { addDays } from '../lib/dates';
-import type { Budget, Category, Cents, Expense, ISODate } from './types';
+import { addDays, daysInMonth, monthOf, parseISODate } from '../lib/dates';
+import type { Budget, Category, Cents, Expense, ISODate, Income, MonthKey } from './types';
 
 export function sumAmounts(items: { amount: Cents }[]): Cents {
   return items.reduce((s, e) => s + e.amount, 0);
@@ -120,4 +120,61 @@ export function budgetSummary(budgets: Budget[], monthExpenses: Expense[]) {
     ratio: budgeted > 0 ? spent / budgeted : null,
     status: budgetStatus(spent, budgeted),
   };
+}
+
+/** Movimiento de la lista de Inicio: un gasto o un ingreso. */
+export type Movement = { kind: 'expense'; item: Expense } | { kind: 'income'; item: Income };
+
+export interface MovementDay {
+  date: ISODate;
+  items: Movement[];
+  /** Total gastado ese día (los ingresos no restan, para que la cifra no confunda). */
+  spent: Cents;
+  /** Total ingresado ese día. */
+  earned: Cents;
+}
+
+/**
+ * Gastos e ingresos mezclados y agrupados por día (del más reciente al más antiguo).
+ * `limit` corta la lista tras ese número de movimientos, pero los totales de cada día se calculan
+ * siempre con el día completo.
+ */
+export function groupMovementsByDay(
+  expenses: Expense[],
+  incomes: Income[],
+  limit = Infinity,
+): { days: MovementDay[]; total: number } {
+  const all: Movement[] = [
+    ...expenses.map((item) => ({ kind: 'expense' as const, item })),
+    ...incomes.map((item) => ({ kind: 'income' as const, item })),
+  ].sort(
+    (a, b) =>
+      b.item.date.localeCompare(a.item.date) || b.item.createdAt.localeCompare(a.item.createdAt),
+  );
+  const days: MovementDay[] = [];
+  let shown = 0;
+  for (const m of all) {
+    let day = days[days.length - 1];
+    if (!day || day.date !== m.item.date) {
+      day = { date: m.item.date, items: [], spent: 0, earned: 0 };
+      days.push(day);
+    }
+    if (m.kind === 'expense') day.spent += m.item.amount;
+    else day.earned += m.item.amount;
+    if (shown < limit) {
+      day.items.push(m);
+      shown++;
+    }
+  }
+  return { days: days.filter((d) => d.items.length > 0), total: all.length };
+}
+
+/** Días que quedan del mes contando hoy; null si el mes ya pasó. */
+export function daysLeftInMonth(month: MonthKey, today: ISODate): number | null {
+  const [y, m] = month.split('-').map(Number);
+  const total = daysInMonth(y!, m!);
+  const current = monthOf(today);
+  if (month < current) return null;
+  if (month > current) return total;
+  return total - parseISODate(today).d + 1;
 }

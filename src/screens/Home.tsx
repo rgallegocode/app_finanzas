@@ -2,93 +2,85 @@ import { Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { fmt, t } from '../app/config';
 import {
+  useAllExpenses,
   useBudgets,
   useCategoryLookup,
-  useAllExpenses,
-  useExpensesUntil,
-  useInvestmentOps,
   useMonthExpenses,
   useMonthIncomes,
+  useRecurring,
+  useSetting,
 } from '../app/data';
-import { navigate, ROUTES } from '../app/router';
-import { useDb } from '../app/session';
-import { useToast } from '../app/toast';
+import { navigate, ROUTES, useHistoryState } from '../app/router';
 import { CategoryBars } from '../components/CategoryBars';
-import { ExpenseItem } from '../components/ExpenseItem';
-import { AntHabits } from '../components/AntHabits';
-import { IncomeList } from '../components/Incomes';
-import { SavingsGoalSummary } from '../components/SavingsGoal';
-import { Trends } from '../components/Trends';
 import { MonthPicker } from '../components/MonthPicker';
-import { ProgressBar } from '../components/ProgressBar';
+import { MovementList } from '../components/MovementList';
 import { TopBar } from '../components/TopBar';
-import { deleteExpense, restoreExpense } from '../data/repo';
-import { netInvested } from '../domain/projection';
+import { homeSummary, parseGoal, pendingRecurring, SAVINGS_GOAL_KEY } from '../domain/goal';
 import { searchExpenses } from '../domain/search';
-import { budgetSummary, groupByDay, savings, totalsByCategory } from '../domain/stats';
-import type { Income, MonthKey } from '../domain/types';
-import { addDays, monthOf, todayISO } from '../lib/dates';
+import { groupMovementsByDay, sumAmounts, totalsByCategory } from '../domain/stats';
+import type { MonthKey } from '../domain/types';
+import { todayISO } from '../lib/dates';
 
+const PAGE_SIZE = 30;
+
+/**
+ * Inicio: lo que puedes gastar, el dinero del mes, el reparto por categoría y todos los
+ * movimientos por días (paginados). Las cifras de detalle viven en la pestaña Detalles.
+ */
 export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: MonthKey) => void }) {
-  const db = useDb();
-  const toast = useToast();
   const expenses = useMonthExpenses(month);
+  const incomes = useMonthIncomes(month);
   const budgets = useBudgets(month);
+  const recurring = useRecurring();
+  const goalText = useSetting(SAVINGS_GOAL_KEY);
   const lookup = useCategoryLookup();
-  const incomes = useMonthIncomes(month) ?? [];
-  const history = useExpensesUntil(month, 6);
-  const invested = netInvested(useInvestmentOps() ?? [], month);
+  // Páginas cargadas: se recuerda al volver de editar un gasto, igual que el scroll.
+  const [pages, setPages] = useHistoryState('pages', 1);
   const [query, setQuery] = useState('');
   const searching = query.trim().length > 0;
   const all = useAllExpenses(searching);
-  const [editingIncome, setEditingIncome] = useState<Income | 'new' | null>(null);
 
   const today = todayISO();
-  const yesterday = addDays(today, -1);
   const list = expenses ?? [];
-  const summary = budgetSummary(budgets ?? [], list);
-  const results = searching ? searchExpenses(all ?? [], query, lookup) : [];
-  const groups = groupByDay(searching ? results : list);
-  const saving = savings(incomes, list);
+  const incomeList = incomes ?? [];
+  const spent = sumAmounts(list);
+  const s = homeSummary({
+    month,
+    today,
+    income: sumAmounts(incomeList),
+    spent,
+    budgeted: sumAmounts(budgets ?? []),
+    goal: parseGoal(goalText),
+    pendingRecurring: pendingRecurring(recurring ?? [], today),
+  });
 
-  const dayLabel = (date: string) =>
-    date === today
-      ? t('common.today')
-      : date === yesterday
-        ? t('common.yesterday')
-        : fmt.dayHeading(date);
+  const results = searching ? searchExpenses(all ?? [], query, lookup) : [];
+  const { days, total } = searching
+    ? groupMovementsByDay(results, [])
+    : groupMovementsByDay(list, incomeList, pages * PAGE_SIZE);
+  const shown = Math.min(total, pages * PAGE_SIZE);
+  const loaded = expenses !== undefined && incomes !== undefined;
 
   return (
     <>
       <TopBar>
-        <MonthPicker month={month} onChange={setMonth} />
+        <MonthPicker
+          month={month}
+          onChange={(m) => {
+            setMonth(m);
+            setPages(1);
+          }}
+        />
       </TopBar>
       <main className="screen" id="main">
-        <section
-          className="card summary"
-          aria-label={t('home.spentIn', { month: fmt.month(month) })}
-        >
-          <p className="summary-label">{t('home.spentIn', { month: fmt.month(month) })}</p>
-          <p className="summary-total amount">{fmt.money(summary.spent)}</p>
-          {summary.budgeted > 0 ? (
-            <>
-              <p className={`summary-remaining status-${summary.status}`}>
-                {summary.remaining >= 0
-                  ? t('home.remaining', {
-                      amount: fmt.money(summary.remaining),
-                      budget: fmt.money(summary.budgeted),
-                    })
-                  : t('home.over', {
-                      amount: fmt.money(-summary.remaining),
-                      budget: fmt.money(summary.budgeted),
-                    })}
-              </p>
-              <ProgressBar
-                ratio={summary.ratio ?? 0}
-                status={summary.status}
-                label={fmt.percent(summary.ratio ?? 0)}
-              />
-            </>
+        <section className="card summary available" aria-label={t('home.canSpend')}>
+          <p className="summary-label">{t('home.canSpend')}</p>
+          {s.available !== null ? (
+            <p
+              className={`summary-total available-total amount${s.available < 0 ? ' status-over' : ''}`}
+            >
+              {fmt.money(s.available)}
+            </p>
           ) : (
             <p className="summary-remaining muted">
               {t('home.noBudget')} ·{' '}
@@ -97,44 +89,46 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
               </button>
             </p>
           )}
-          <p className="summary-income">
-            {saving.rate !== null && (
-              <span className={saving.saved >= 0 ? 'status-ok' : 'status-over'}>
-                {saving.saved >= 0
-                  ? t('income.summary', {
-                      income: fmt.money(saving.income),
-                      saved: fmt.money(saving.saved),
-                      rate: fmt.percent(saving.rate),
-                    })
-                  : t('income.summaryNegative', {
-                      income: fmt.money(saving.income),
-                      amount: fmt.money(-saving.saved),
-                    })}
-                {invested > 0 && ` · ${t('income.invested', { amount: fmt.money(invested) })}`}{' '}
-                ·{' '}
-              </span>
-            )}
-            <button type="button" className="link-btn" onClick={() => setEditingIncome('new')}>
-              {t('income.add')}
-            </button>
-          </p>
-          {month === monthOf(today) && (
-            <SavingsGoalSummary income={saving.income} spent={saving.spent} />
+          {s.source === 'goal' && <p className="hint">{t('home.fromGoal')}</p>}
+          {(s.perDay !== null || s.balance !== null || s.source === 'goal') && (
+            <div className="available-stats">
+              {s.perDay !== null && (
+                <div>
+                  <p className="summary-label">{t('home.perDay')}</p>
+                  <p className="amount">{fmt.money(s.perDay)}</p>
+                </div>
+              )}
+              {s.source === 'goal' && s.budgetLeft !== null && (
+                <div>
+                  <p className="summary-label">{t('home.budgetLeft')}</p>
+                  <p className={`amount${s.budgetLeft < 0 ? ' status-over' : ''}`}>
+                    {fmt.money(s.budgetLeft)}
+                  </p>
+                </div>
+              )}
+              {s.balance !== null && (
+                <div>
+                  <p className="summary-label">{t('home.balance')}</p>
+                  <p className={`amount ${s.balance >= 0 ? 'status-ok' : 'status-over'}`}>
+                    {fmt.money(s.balance)}
+                  </p>
+                </div>
+              )}
+            </div>
           )}
         </section>
-
-        <IncomeList incomes={incomes} editing={editingIncome} setEditing={setEditingIncome} />
-
-        {history && <Trends expenses={history} month={month} lookup={lookup} />}
-
-        {month === monthOf(today) && <AntHabits lookup={lookup} />}
 
         {list.length > 0 && (
           <section className="card" aria-labelledby="by-cat">
             <h2 id="by-cat" className="section-title">
               {t('home.byCategory')}
             </h2>
-            <CategoryBars totals={totalsByCategory(list)} lookup={lookup} />
+            <CategoryBars
+              totals={totalsByCategory(list)}
+              lookup={lookup}
+              showPercent={false}
+              onSelect={(id) => navigate(ROUTES.category(id))}
+            />
           </section>
         )}
 
@@ -169,41 +163,18 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
                 : t('search.empty', { query: query.trim() })}
             </p>
           ) : (
-            <>
-              {expenses && list.length === 0 && <p className="empty">{t('home.empty')}</p>}
-              {list.length > 0 && <p className="hint">{t('home.swipeHint')}</p>}
-            </>
+            loaded && total === 0 && <p className="empty">{t('home.empty')}</p>
           )}
-          {groups.map((g) => (
-            <div key={g.date} className="day-group">
-              <h3 className="day-heading">
-                <span>{dayLabel(g.date)}</span>
-                <span
-                  className="amount"
-                  aria-label={t('home.dayTotal', { amount: fmt.money(g.total) })}
-                >
-                  {fmt.money(g.total)}
-                </span>
-              </h3>
-              <ul className="expense-list">
-                {g.items.map((e) => (
-                  <ExpenseItem
-                    key={e.id}
-                    expense={e}
-                    category={lookup(e.categoryId)}
-                    onOpen={() => navigate(ROUTES.edit(e.id))}
-                    onDelete={() => {
-                      void deleteExpense(db, e);
-                      toast(t('home.deleted'), {
-                        label: t('common.undo'),
-                        run: () => void restoreExpense(db, e),
-                      });
-                    }}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))}
+          <MovementList days={days} lookup={lookup} />
+          {!searching && shown < total && (
+            <button
+              type="button"
+              className="btn btn-secondary full more-btn"
+              onClick={() => setPages(pages + 1)}
+            >
+              {t('home.more', { shown, total })}
+            </button>
+          )}
         </section>
       </main>
       <button

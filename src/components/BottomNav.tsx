@@ -1,7 +1,7 @@
 import {
   CalendarSync,
   ChartPie,
-  CirclePlus,
+  ChartBar,
   Target,
   TrendingUp,
   type LucideIcon,
@@ -12,7 +12,7 @@ import type { MessageKey } from '../i18n';
 
 const TABS: { path: string; label: MessageKey; Icon: LucideIcon }[] = [
   { path: ROUTES.home, label: 'nav.home', Icon: ChartPie },
-  { path: ROUTES.add, label: 'nav.add', Icon: CirclePlus },
+  { path: ROUTES.details, label: 'nav.details', Icon: ChartBar },
   { path: ROUTES.budget, label: 'nav.budget', Icon: Target },
   { path: ROUTES.recurring, label: 'nav.recurring', Icon: CalendarSync },
   { path: ROUTES.investments, label: 'nav.investments', Icon: TrendingUp },

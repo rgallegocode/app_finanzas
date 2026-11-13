@@ -4,10 +4,12 @@ import {
   budgetStatus,
   budgetSummary,
   categoriesByUsage,
+  daysLeftInMonth,
   groupByDay,
+  groupMovementsByDay,
   savings,
 } from './stats';
-import type { Category, Expense } from './types';
+import type { Category, Expense, Income } from './types';
 
 const cat = (id: string, order: number): Category => ({
   id,
@@ -158,5 +160,53 @@ describe('savings', () => {
 
   it('sin ingresos no hay tasa', () => {
     expect(savings([], [{ amount: 100 }]).rate).toBeNull();
+  });
+});
+
+const inc = (id: string, date: string, amount: number): Income => ({
+  id,
+  date,
+  amount,
+  note: '',
+  createdAt: `${date}T09:00:00Z`,
+  updatedAt: '',
+  deleted: false,
+});
+
+describe('groupMovementsByDay', () => {
+  it('mezcla gastos e ingresos por día, del más reciente al más antiguo', () => {
+    const { days, total } = groupMovementsByDay(
+      [exp('a', '2026-11-02', 500, 'x'), exp('b', '2026-11-01', 300, 'x')],
+      [inc('n', '2026-11-01', 200000)],
+    );
+    expect(total).toBe(3);
+    expect(days.map((d) => d.date)).toEqual(['2026-11-02', '2026-11-01']);
+    expect(days[1]).toMatchObject({ spent: 300, earned: 200000 });
+    expect(days[1]!.items.map((m) => m.kind)).toEqual(['expense', 'income']);
+  });
+
+  it('el límite corta la lista pero los totales del día son completos', () => {
+    const { days, total } = groupMovementsByDay(
+      [
+        exp('a', '2026-11-02', 100, 'x'),
+        exp('b', '2026-11-01', 200, 'x'),
+        exp('c', '2026-11-01', 300, 'x'),
+      ],
+      [],
+      2,
+    );
+    expect(total).toBe(3);
+    expect(days).toHaveLength(2);
+    expect(days[1]!.items).toHaveLength(1);
+    expect(days[1]!.spent).toBe(500);
+  });
+});
+
+describe('daysLeftInMonth', () => {
+  it('cuenta hoy y devuelve null para meses pasados', () => {
+    expect(daysLeftInMonth('2026-11', '2026-11-13')).toBe(18);
+    expect(daysLeftInMonth('2026-11', '2026-11-30')).toBe(1);
+    expect(daysLeftInMonth('2026-10', '2026-11-13')).toBeNull();
+    expect(daysLeftInMonth('2026-12', '2026-11-13')).toBe(31);
   });
 });

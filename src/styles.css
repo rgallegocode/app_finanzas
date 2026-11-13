@@ -1280,3 +1280,81 @@ a.settings-link:hover {
   -webkit-box-orient: vertical;
   line-height: 1.25;
 }
+
+/* ===== Inicio: lo que puedes gastar ===== */
+.available {
+  gap: 4px;
+}
+.available-total {
+  font-size: 2.8rem;
+}
+.available-stats {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.available-stats > div {
+  flex: 1;
+  min-width: 0;
+}
+.available-stats > div:last-child:not(:first-child) {
+  text-align: right;
+}
+.available-stats .amount {
+  font-size: 1.15rem;
+}
+.more-btn {
+  margin-top: 4px;
+}
+
+/* ===== Movimientos: ingresos ===== */
+.amount.positive {
+  color: var(--ok);
+}
+.income-icon {
+  width: 40px;
+  height: 40px;
+  background: var(--ok);
+}
+.day-heading .earned {
+  color: var(--ok);
+  margin-right: 8px;
+}
+
+/* ===== Selector gasto / ingreso ===== */
+.kind-switch {
+  border: 0;
+  margin: 0 0 8px;
+}
+
+/* ===== Categorías pulsables ===== */
+.cat-bar-item {
+  list-style: none;
+}
+.cat-bar-btn {
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  margin: -4px 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  border-radius: 8px;
+}
+.cat-bar-btn:active {
+  background: var(--surface-2);
+}
+.cat-bar-chevron {
+  color: var(--text-2);
+  flex-shrink: 0;
+}
+
+/* ===== Ajustes ===== */
+.settings-toggle input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--primary);
+}
