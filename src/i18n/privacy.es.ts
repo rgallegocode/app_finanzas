@@ -1,8 +1,8 @@
 /** Texto de la política de privacidad (es). Se muestra en /privacidad. */
 export const privacyEs = {
-  updated: '2026-11-12',
+  updated: '2026-11-13',
   intro:
-    'Finanzas es una aplicación de código abierto para apuntar gastos personales. Está diseñada para que nadie, ni siquiera quien la desarrolla, pueda ver tus datos.',
+    'Ducado es una aplicación de código abierto para apuntar gastos personales. Está diseñada para que nadie, ni siquiera quien la desarrolla, pueda ver tus datos.',
   sections: [
     {
       title: 'Qué datos usa la app',
@@ -37,7 +37,7 @@ export const privacyEs = {
       body: [
         'Desde Ajustes puedes borrar los datos guardados en tu dispositivo y cerrar sesión.',
         'Para borrar los datos de la nube, elimina la hoja «Finanzas App» de tu Google Drive.',
-        'Para revocar el acceso de la app a tu cuenta, entra en myaccount.google.com/permissions (Seguridad → Aplicaciones de terceros con acceso a la cuenta), busca Finanzas y pulsa «Quitar acceso».',
+        'Para revocar el acceso de la app a tu cuenta, entra en myaccount.google.com/permissions (Seguridad → Aplicaciones de terceros con acceso a la cuenta), busca Ducado y pulsa «Quitar acceso».',
       ],
     },
     {

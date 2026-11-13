@@ -16,6 +16,10 @@ import type {
  * importes como número con decimales.
  */
 
+/**
+ * Nombre de la hoja en Drive. Se mantiene el nombre original de la app aunque ahora se llame
+ * Ducado: es como se encuentra la hoja desde otro dispositivo, y cambiarlo crearía una nueva.
+ */
 export const SPREADSHEET_TITLE = 'Finanzas App';
 /**
  * Versión del formato de la hoja, guardada en la pestaña Meta. Historial:

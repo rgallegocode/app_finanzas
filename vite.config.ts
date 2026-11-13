@@ -42,8 +42,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Finanzas',
-        short_name: 'Finanzas',
+        name: 'Ducado',
+        short_name: 'Ducado',
         description: 'Apunta tus gastos en segundos. Tus datos se quedan en tu Google Drive.',
         lang: 'es',
         start_url: base,

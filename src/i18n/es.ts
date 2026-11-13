@@ -4,7 +4,7 @@
  * Las variables van entre llaves: {n}.
  */
 export const es = {
-  'app.name': 'Finanzas',
+  'app.name': 'Ducado',
 
   'welcome.title': 'Tus gastos, claros y en tu Drive',
   'welcome.p1': 'Apunta un gasto en menos de 5 segundos y mira en qué se va tu dinero cada mes.',
