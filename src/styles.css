@@ -1289,21 +1289,26 @@ a.settings-link:hover {
   font-size: 2.8rem;
 }
 .available-stats {
-  display: flex;
-  gap: 12px;
-  margin-top: 12px;
-  padding-top: 12px;
+  margin: 12px 0 0;
+  padding-top: 4px;
   border-top: 1px solid var(--border);
 }
-.available-stats > div {
-  flex: 1;
-  min-width: 0;
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
 }
-.available-stats > div:last-child:not(:first-child) {
-  text-align: right;
+.stat-row + .stat-row {
+  border-top: 1px solid var(--border);
 }
-.available-stats .amount {
-  font-size: 1.15rem;
+.stat-row dt {
+  color: var(--text-2);
+}
+.stat-row dd {
+  margin: 0;
+  font-size: 1.1rem;
 }
 .more-btn {
   margin-top: 4px;

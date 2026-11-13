@@ -91,30 +91,30 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
           )}
           {s.source === 'goal' && <p className="hint">{t('home.fromGoal')}</p>}
           {(s.perDay !== null || s.balance !== null || s.source === 'goal') && (
-            <div className="available-stats">
+            <dl className="available-stats">
               {s.perDay !== null && (
-                <div>
-                  <p className="summary-label">{t('home.perDay')}</p>
-                  <p className="amount">{fmt.money(s.perDay)}</p>
+                <div className="stat-row">
+                  <dt>{t('home.perDay')}</dt>
+                  <dd className="amount">{fmt.money(s.perDay)}</dd>
                 </div>
               )}
               {s.source === 'goal' && s.budgetLeft !== null && (
-                <div>
-                  <p className="summary-label">{t('home.budgetLeft')}</p>
-                  <p className={`amount${s.budgetLeft < 0 ? ' status-over' : ''}`}>
+                <div className="stat-row">
+                  <dt>{t('home.budgetLeft')}</dt>
+                  <dd className={`amount${s.budgetLeft < 0 ? ' status-over' : ''}`}>
                     {fmt.money(s.budgetLeft)}
-                  </p>
+                  </dd>
                 </div>
               )}
               {s.balance !== null && (
-                <div>
-                  <p className="summary-label">{t('home.balance')}</p>
-                  <p className={`amount ${s.balance >= 0 ? 'status-ok' : 'status-over'}`}>
+                <div className="stat-row">
+                  <dt>{t('home.balance')}</dt>
+                  <dd className={`amount ${s.balance >= 0 ? 'status-ok' : 'status-over'}`}>
                     {fmt.money(s.balance)}
-                  </p>
+                  </dd>
                 </div>
               )}
-            </div>
+            </dl>
           )}
         </section>
 
