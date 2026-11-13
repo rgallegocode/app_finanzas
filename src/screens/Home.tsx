@@ -49,6 +49,7 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
     today,
     income: sumAmounts(incomeList),
     spent,
+    recurringSpent: sumAmounts(list.filter((e) => e.recurringId)),
     budgeted: sumAmounts(budgets ?? []),
     goal: parseGoal(goalText),
     pendingRecurring: pendingRecurring(recurring ?? [], today),
@@ -73,47 +74,69 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
         />
       </TopBar>
       <main className="screen" id="main">
-        <section className="card summary available" aria-label={t('home.canSpend')}>
-          <p className="summary-label">{t('home.canSpend')}</p>
-          {s.available !== null ? (
-            <p
-              className={`summary-total available-total amount${s.available < 0 ? ' status-over' : ''}`}
-            >
-              {fmt.money(s.available)}
-            </p>
+        <section className="card summary available" aria-labelledby="can-spend">
+          {s.perDay !== null && s.available !== null ? (
+            <>
+              <p id="can-spend" className="summary-label">
+                {t('home.today')}
+              </p>
+              <p className="summary-total available-total amount">{fmt.money(s.perDay)}</p>
+              {s.available >= 0 ? (
+                <p className="available-sub">
+                  {s.daysLeft === 1
+                    ? t('home.untilEndLast', { amount: fmt.money(s.available) })
+                    : t('home.untilEnd', { amount: fmt.money(s.available), days: s.daysLeft! })}
+                </p>
+              ) : (
+                <p className="available-sub status-over">
+                  {t('home.overMonth', { amount: fmt.money(-s.available) })}
+                </p>
+              )}
+              {s.pace !== null && (
+                <p
+                  className={`pace ${Math.abs(s.pace) < 100 || s.pace > 0 ? 'status-ok' : 'status-over'}`}
+                >
+                  {Math.abs(s.pace) < 100
+                    ? t('home.paceOn')
+                    : s.pace > 0
+                      ? t('home.paceUnder', { amount: fmt.money(s.pace) })
+                      : t('home.paceOver', { amount: fmt.money(-s.pace) })}
+                </p>
+              )}
+            </>
           ) : (
-            <p className="summary-remaining muted">
-              {t('home.noBudget')} ·{' '}
-              <button type="button" className="link-btn" onClick={() => navigate(ROUTES.budget)}>
-                {t('home.setBudget')}
-              </button>
-            </p>
+            <>
+              <p id="can-spend" className="summary-label">
+                {t('home.canSpend')}
+              </p>
+              {s.available !== null ? (
+                <p
+                  className={`summary-total available-total amount${s.available < 0 ? ' status-over' : ''}`}
+                >
+                  {fmt.money(s.available)}
+                </p>
+              ) : (
+                <p className="summary-remaining muted">
+                  {t('home.noBudget')} ·{' '}
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => navigate(ROUTES.budget)}
+                  >
+                    {t('home.setBudget')}
+                  </button>
+                </p>
+              )}
+            </>
           )}
-          {s.source === 'goal' && <p className="hint">{t('home.fromGoal')}</p>}
-          {(s.perDay !== null || s.balance !== null || s.source === 'goal') && (
+          {s.balance !== null && (
             <dl className="available-stats">
-              {s.perDay !== null && (
-                <div className="stat-row">
-                  <dt>{t('home.perDay')}</dt>
-                  <dd className="amount">{fmt.money(s.perDay)}</dd>
-                </div>
-              )}
-              {s.source === 'goal' && s.budgetLeft !== null && (
-                <div className="stat-row">
-                  <dt>{t('home.budgetLeft')}</dt>
-                  <dd className={`amount${s.budgetLeft < 0 ? ' status-over' : ''}`}>
-                    {fmt.money(s.budgetLeft)}
-                  </dd>
-                </div>
-              )}
-              {s.balance !== null && (
-                <div className="stat-row">
-                  <dt>{t('home.balance')}</dt>
-                  <dd className={`amount ${s.balance >= 0 ? 'status-ok' : 'status-over'}`}>
-                    {fmt.money(s.balance)}
-                  </dd>
-                </div>
-              )}
+              <div className="stat-row">
+                <dt>{t('home.balance')}</dt>
+                <dd className={`amount ${s.balance >= 0 ? 'status-ok' : 'status-over'}`}>
+                  {fmt.money(s.balance)}
+                </dd>
+              </div>
             </dl>
           )}
         </section>

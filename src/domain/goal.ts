@@ -84,44 +84,66 @@ export function spendingAllowance(input: {
 }
 
 export interface HomeSummary {
-  /** Lo que puedes gastar (negativo si te has pasado); null si no hay con qué calcularlo. */
+  /** Lo que puedes gastar hasta fin de mes (negativo si te has pasado); null si no hay con qué. */
   available: Cents | null;
   /** De dónde sale `available`: tu objetivo de ahorro o el presupuesto del mes. */
   source: 'goal' | 'budget' | null;
   /** `available` repartido entre los días que quedan; null fuera del mes en curso. */
   perDay: Cents | null;
+  /** Días que quedan del mes contando hoy; null fuera del mes en curso. */
+  daysLeft: number | null;
+  /**
+   * Ritmo: lo que deberías llevar gastado a estas alturas menos lo que llevas (sin contar
+   * recurrentes, que caen de golpe). Positivo = vas por debajo de lo previsto. null si no aplica.
+   */
+  pace: Cents | null;
   /** Dinero del mes: ingresos − gastos; null si no hay ingresos apuntados. */
   balance: Cents | null;
-  /** Presupuesto − gastado; null sin presupuesto. */
-  budgetLeft: Cents | null;
 }
 
 /**
  * Las cifras de Inicio. «Puedes gastar» usa el objetivo de ahorro si lo tienes (y hay ingresos)
- * en el mes en curso; si no, lo que te queda del presupuesto.
+ * en el mes en curso; si no, lo que te queda del presupuesto. Solo se muestra una de las dos.
  */
 export function homeSummary(input: {
   month: MonthKey;
   today: ISODate;
   income: Cents;
   spent: Cents;
+  /** Parte de `spent` que son cobros de recurrentes. */
+  recurringSpent: Cents;
   budgeted: Cents;
   goal: SavingsGoal | null;
   pendingRecurring: Cents;
 }): HomeSummary {
   const current = input.month === monthOf(input.today);
-  const budgetLeft = input.budgeted > 0 ? input.budgeted - input.spent : null;
   const balance = input.income > 0 ? input.income - input.spent : null;
+  const { y, m, d } = parseISODate(input.today);
+  const days = daysInMonth(y, m);
+  const daysLeft = current ? days - d + 1 : null;
+
+  // Lo que el mes te deja gastar en total, según el objetivo o el presupuesto.
+  let source: HomeSummary['source'] = null;
+  let allowance = 0;
   if (current && input.goal && input.income > 0) {
-    const a = spendingAllowance({ ...input, goal: input.goal });
-    return { available: a.available, source: 'goal', perDay: a.perDay, balance, budgetLeft };
+    source = 'goal';
+    allowance = input.income - goalAmount(input.goal, input.income);
+  } else if (input.budgeted > 0) {
+    source = 'budget';
+    allowance = input.budgeted;
   }
-  if (budgetLeft !== null) {
-    const { y, m, d } = parseISODate(input.today);
-    const perDay = current
-      ? Math.max(0, Math.floor(budgetLeft / (daysInMonth(y, m) - d + 1)))
-      : null;
-    return { available: budgetLeft, source: 'budget', perDay, balance, budgetLeft };
+  if (!source) return { available: null, source, perDay: null, daysLeft, pace: null, balance };
+
+  const available =
+    source === 'goal' ? allowance - input.spent - input.pendingRecurring : allowance - input.spent;
+  const perDay = daysLeft ? Math.max(0, Math.floor(available / daysLeft)) : null;
+
+  // Ritmo sobre el gasto variable: el reparto lineal no tiene sentido con el alquiler del día 1.
+  let pace: Cents | null = null;
+  const variableAllowance = allowance - input.recurringSpent - input.pendingRecurring;
+  if (current && variableAllowance > 0) {
+    const expected = Math.round((variableAllowance * d) / days);
+    pace = expected - (input.spent - input.recurringSpent);
   }
-  return { available: null, source: null, perDay: null, balance, budgetLeft };
+  return { available, source, perDay, daysLeft, pace, balance };
 }

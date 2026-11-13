@@ -82,17 +82,19 @@ describe('spendingAllowance', () => {
 });
 
 describe('homeSummary', () => {
+  // 13 de noviembre: 30 días, quedan 18 contando hoy.
   const base = {
     month: '2026-11',
     today: '2026-11-13',
     income: 200000,
     spent: 50000,
+    recurringSpent: 0,
     budgeted: 100000,
     goal: null,
     pendingRecurring: 0,
   };
 
-  it('con objetivo e ingresos usa el objetivo', () => {
+  it('con objetivo e ingresos usa el objetivo y descuenta los recurrentes por cobrar', () => {
     const s = homeSummary({
       ...base,
       goal: { kind: 'percent', value: 0.2 },
@@ -101,8 +103,8 @@ describe('homeSummary', () => {
     expect(s.source).toBe('goal');
     expect(s.available).toBe(200000 - 40000 - 50000 - 9000);
     expect(s.perDay).toBe(Math.floor(101000 / 18));
+    expect(s.daysLeft).toBe(18);
     expect(s.balance).toBe(150000);
-    expect(s.budgetLeft).toBe(50000);
   });
 
   it('sin objetivo usa el presupuesto', () => {
@@ -110,13 +112,21 @@ describe('homeSummary', () => {
     expect(s).toMatchObject({ source: 'budget', available: 50000, perDay: Math.floor(50000 / 18) });
   });
 
-  it('en un mes pasado no hay cifra al día ni objetivo', () => {
+  it('ritmo: lo previsto a estas alturas menos lo gastado, sin contar recurrentes', () => {
+    // Presupuesto 1.000 €, alquiler 300 € ya cobrado → 700 € variables; a día 13: 303,33 €.
+    const s = homeSummary({ ...base, budgeted: 100000, spent: 50000, recurringSpent: 30000 });
+    expect(s.pace).toBe(Math.round((70000 * 13) / 30) - 20000);
+    const over = homeSummary({ ...base, spent: 90000 });
+    expect(over.pace).toBeLessThan(0);
+  });
+
+  it('en un mes pasado no hay cifra al día, ni ritmo, ni objetivo', () => {
     const s = homeSummary({ ...base, month: '2026-10', goal: { kind: 'percent', value: 0.2 } });
-    expect(s).toMatchObject({ source: 'budget', perDay: null });
+    expect(s).toMatchObject({ source: 'budget', perDay: null, pace: null, daysLeft: null });
   });
 
   it('sin objetivo ni presupuesto no hay disponible', () => {
     const s = homeSummary({ ...base, budgeted: 0, income: 0 });
-    expect(s).toMatchObject({ available: null, source: null, balance: null });
+    expect(s).toMatchObject({ available: null, source: null, balance: null, pace: null });
   });
 });

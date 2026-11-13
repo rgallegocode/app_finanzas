@@ -1310,6 +1310,13 @@ a.settings-link:hover {
   margin: 0;
   font-size: 1.1rem;
 }
+.available-sub {
+  color: var(--text-2);
+}
+.pace {
+  font-weight: 600;
+  margin-top: 4px;
+}
 .more-btn {
   margin-top: 4px;
 }

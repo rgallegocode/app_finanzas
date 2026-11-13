@@ -50,14 +50,17 @@ async function openDemo() {
     </SessionProvider>,
   );
   await user.click(await screen.findByRole('button', { name: 'Probar la demo' }));
-  await screen.findByText('Puedes gastar', {}, { timeout: 5000 });
+  await screen.findByText(/puedes gastar/i, {}, { timeout: 5000 });
   return user;
 }
 
 describe('App (modo demo)', () => {
   it('Inicio va al grano y el detalle del mes está en Detalles', async () => {
     const user = await openDemo();
-    expect(await screen.findByText('Al día')).toBeTruthy();
+    expect(await screen.findByText('Hoy puedes gastar')).toBeTruthy();
+    expect(await screen.findByText(/hasta fin de mes|Te has pasado/)).toBeTruthy();
+    expect(await screen.findByText(/lo previsto|a tu ritmo/)).toBeTruthy();
+    expect(screen.queryByText('Queda del presupuesto')).toBeNull();
     expect(await screen.findByText('Dinero del mes')).toBeTruthy();
     expect(screen.queryByText(/Gastado en/)).toBeNull();
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
