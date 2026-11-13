@@ -1,4 +1,13 @@
-import type { Budget, Category, Expense, Frequency, Recurring, Syncable } from '../domain/types';
+import type {
+  Budget,
+  Category,
+  Expense,
+  Frequency,
+  Holding,
+  InvestmentOp,
+  Recurring,
+  Syncable,
+} from '../domain/types';
 
 /**
  * Formato de la Google Sheet. Las cabeceras están en español porque la hoja es del usuario y
@@ -9,7 +18,8 @@ import type { Budget, Category, Expense, Frequency, Recurring, Syncable } from '
 export const SPREADSHEET_TITLE = 'Finanzas App';
 export const SCHEMA_VERSION = 1;
 
-export type TableName = 'expenses' | 'recurring' | 'budgets' | 'categories';
+export type TableName =
+  'expenses' | 'recurring' | 'budgets' | 'categories' | 'holdings' | 'investmentOps';
 export type Cell = string | number | boolean;
 
 export interface TableSchema<T extends Syncable> {
@@ -187,6 +197,73 @@ export const categoriesSchema: TableSchema<Category> = {
   },
 };
 
+export const holdingsSchema: TableSchema<Holding> = {
+  sheet: 'Inversiones',
+  headers: ['id', 'isin', 'nombre', 'color', 'orden', 'modificadoEn', 'borrado'],
+  toRow: (h) => [h.id, h.isin, h.name, h.color, h.order, h.updatedAt, h.deleted ? 'sí' : ''],
+  fromRow: (r) => {
+    const id = str(r[0]);
+    if (!id) return null;
+    return {
+      id,
+      isin: str(r[1]).trim().toUpperCase(),
+      name: str(r[2]),
+      color: str(r[3]) || '#0f766e',
+      order: num(r[4]),
+      updatedAt: str(r[5]),
+      deleted: yes(r[6]),
+    };
+  },
+};
+
+/** Participaciones con 6 decimales en la hoja <-> millonésimas enteras en la app. */
+const toUnits = (micro: number) => micro / 1_000_000;
+const fromUnits = (v: Cell | undefined) => Math.round(num(v) * 1_000_000);
+
+export const investmentOpsSchema: TableSchema<InvestmentOp> = {
+  sheet: 'Operaciones',
+  headers: [
+    'id',
+    'inversiónId',
+    'fecha',
+    'tipo',
+    'importe',
+    'participaciones',
+    'nota',
+    'creadoEn',
+    'modificadoEn',
+    'borrado',
+  ],
+  toRow: (o) => [
+    o.id,
+    o.holdingId,
+    o.date,
+    o.type === 'buy' ? 'compra' : 'venta',
+    toEuros(o.amount),
+    toUnits(o.units),
+    o.note,
+    o.createdAt,
+    o.updatedAt,
+    o.deleted ? 'sí' : '',
+  ],
+  fromRow: (r) => {
+    const id = str(r[0]);
+    if (!id) return null;
+    return {
+      id,
+      holdingId: str(r[1]),
+      date: toISODate(r[2]),
+      type: str(r[3]).trim().toLowerCase() === 'venta' ? 'sell' : 'buy',
+      amount: toCents(r[4]),
+      units: fromUnits(r[5]),
+      note: str(r[6]),
+      createdAt: str(r[7]),
+      updatedAt: str(r[8]),
+      deleted: yes(r[9]),
+    };
+  },
+};
+
 export const META_SHEET = 'Meta';
 export const META_HEADERS = ['clave', 'valor'];
 
@@ -196,9 +273,18 @@ export const SCHEMAS: Record<TableName, TableSchema<any>> = {
   recurring: recurringSchema,
   budgets: budgetsSchema,
   categories: categoriesSchema,
+  holdings: holdingsSchema,
+  investmentOps: investmentOpsSchema,
 };
 
-export const TABLES: TableName[] = ['categories', 'recurring', 'budgets', 'expenses'];
+export const TABLES: TableName[] = [
+  'categories',
+  'recurring',
+  'budgets',
+  'expenses',
+  'holdings',
+  'investmentOps',
+];
 
 /** Letra de columna (1 -> A, 27 -> AA). */
 export function columnLetter(n: number): string {

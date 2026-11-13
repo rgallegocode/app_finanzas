@@ -1,7 +1,13 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FinanzasDB } from '../data/db';
-import { addExpense, deleteExpense, updateExpense } from '../data/repo';
+import {
+  addExpense,
+  deleteExpense,
+  saveHolding,
+  saveInvestmentOp,
+  updateExpense,
+} from '../data/repo';
 import type { Expense, Recurring } from '../domain/types';
 import { SyncEngine } from './engine';
 import { FakeSpreadsheetStore } from './fakeClient';
@@ -244,5 +250,34 @@ describe('SyncEngine', () => {
     await again.sync();
     expect(again.getState().status).toBe('synced');
     expect(sheetExpenses(store)).toHaveLength(1);
+  });
+
+  it('sincroniza inversiones y operaciones entre dispositivos', async () => {
+    const store = new FakeSpreadsheetStore();
+    const a = device(store);
+    const h = await saveHolding(a.db, {
+      isin: 'ie000zyrh0q7',
+      name: 'iShares Dev World',
+      color: '#2563eb',
+    });
+    await saveInvestmentOp(a.db, {
+      holdingId: h.id,
+      date: '2026-11-05',
+      type: 'buy',
+      amount: 15000,
+      units: 11_941_573,
+      note: '',
+    });
+    await a.engine.sync();
+    expect(store.rows('holdings')).toHaveLength(1);
+    expect(store.rows('investmentOps')).toHaveLength(1);
+
+    const b = device(store);
+    await b.engine.sync();
+    expect((await b.db.holdings.toArray()).map((x) => x.isin)).toEqual(['IE000ZYRH0Q7']);
+    expect((await b.db.investmentOps.toArray())[0]).toMatchObject({
+      units: 11_941_573,
+      amount: 15000,
+    });
   });
 });

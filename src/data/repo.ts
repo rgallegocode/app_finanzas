@@ -1,6 +1,15 @@
 import { budgetId, copyPreviousBudgets } from '../domain/budget';
 import { generateDueExpenses, periodStart } from '../domain/recurring';
-import type { Budget, Category, Expense, MonthKey, Recurring, Syncable } from '../domain/types';
+import type {
+  Budget,
+  Category,
+  Expense,
+  Holding,
+  InvestmentOp,
+  MonthKey,
+  Recurring,
+  Syncable,
+} from '../domain/types';
 import { todayISO } from '../lib/dates';
 import type { TableName } from '../sync/sheetSchema';
 import type { FinanzasDB } from './db';
@@ -193,6 +202,66 @@ export async function moveCategory(
     .filter(({ c, order }) => c.order !== order)
     .map(({ c, order }) => touch({ ...c, order }));
   await save(db, 'categories', changed);
+}
+
+// ---- Inversiones ----
+
+export async function saveHolding(
+  db: FinanzasDB,
+  data: Pick<Holding, 'isin' | 'name' | 'color'> & { id?: string },
+): Promise<Holding> {
+  const all = await db.holdings.toArray();
+  const existing = all.find((h) => h.id === data.id);
+  const order =
+    existing?.order ?? Math.max(-1, ...all.filter((h) => !h.deleted).map((h) => h.order)) + 1;
+  const holding: Holding = {
+    ...data,
+    isin: data.isin.trim().toUpperCase(),
+    id: data.id ?? newId(),
+    order,
+    updatedAt: nowISO(),
+    deleted: false,
+  };
+  await save(db, 'holdings', [holding]);
+  return holding;
+}
+
+/** Borra la inversión y sus operaciones (como lápidas, igual que los gastos). */
+export async function deleteHolding(db: FinanzasDB, holding: Holding): Promise<void> {
+  const ops = await db.investmentOps.where('holdingId').equals(holding.id).toArray();
+  await save(db, 'holdings', [touch({ ...holding, deleted: true })]);
+  await save(
+    db,
+    'investmentOps',
+    ops.filter((o) => !o.deleted).map((o) => touch({ ...o, deleted: true })),
+  );
+}
+
+export async function saveInvestmentOp(
+  db: FinanzasDB,
+  data: Pick<InvestmentOp, 'holdingId' | 'date' | 'type' | 'amount' | 'units' | 'note'> & {
+    id?: string;
+  },
+): Promise<void> {
+  const existing = data.id ? await db.investmentOps.get(data.id) : undefined;
+  const now = nowISO();
+  await save(db, 'investmentOps', [
+    {
+      ...data,
+      id: data.id ?? newId(),
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      deleted: false,
+    },
+  ]);
+}
+
+export async function deleteInvestmentOp(db: FinanzasDB, op: InvestmentOp): Promise<void> {
+  await save(db, 'investmentOps', [touch({ ...op, deleted: true })]);
+}
+
+export async function restoreInvestmentOp(db: FinanzasDB, op: InvestmentOp): Promise<void> {
+  await save(db, 'investmentOps', [touch({ ...op, deleted: false })]);
 }
 
 // ---- Exportación ----

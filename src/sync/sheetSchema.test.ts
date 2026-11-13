@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Expense, Recurring } from '../domain/types';
+import type { Expense, InvestmentOp, Recurring } from '../domain/types';
 import {
   columnLetter,
   dataRange,
   expensesSchema,
   firstRowOfRange,
+  investmentOpsSchema,
   recurringSchema,
   rowRange,
 } from './sheetSchema';
@@ -76,5 +77,32 @@ describe('rangos A1', () => {
     expect(dataRange(expensesSchema)).toBe("'Gastos'!A2:I");
     expect(firstRowOfRange("'Gastos'!A12:I14")).toBe(12);
     expect(firstRowOfRange('Gastos!A3:I3')).toBe(3);
+  });
+});
+
+describe('investmentOpsSchema', () => {
+  const compra: InvestmentOp = {
+    id: 'op1',
+    holdingId: 'h1',
+    date: '2026-11-05',
+    type: 'buy',
+    amount: 15000,
+    units: 11_941_573,
+    note: 'Aportación mensual',
+    createdAt: '2026-11-05T10:00:00.000Z',
+    updatedAt: '2026-11-05T10:00:00.000Z',
+    deleted: false,
+  };
+
+  it('escribe euros y participaciones legibles en la hoja y vuelve sin perder precisión', () => {
+    const row = investmentOpsSchema.toRow(compra);
+    expect(row.slice(2, 6)).toEqual(['2026-11-05', 'compra', 150, 11.941573]);
+    expect(investmentOpsSchema.fromRow(row)).toEqual(compra);
+  });
+
+  it('acepta "Venta" escrito a mano', () => {
+    const row = investmentOpsSchema.toRow(compra);
+    row[3] = 'Venta';
+    expect(investmentOpsSchema.fromRow(row)?.type).toBe('sell');
   });
 });
