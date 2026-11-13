@@ -1206,3 +1206,31 @@ a.settings-link:hover {
   font-size: 0.85rem;
   color: var(--text-2);
 }
+
+/* ===== Búsqueda ===== */
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 12px;
+  margin-bottom: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-2);
+}
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.search-box input:focus {
+  outline: none;
+}
+.search-box:focus-within {
+  border-color: var(--primary);
+}

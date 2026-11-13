@@ -77,6 +77,12 @@ export const es = {
   'trends.paceDown': 'Llevas un {percent} menos que el mes pasado a estas alturas',
   'trends.rise': '{category}: +{percent} sobre tu media ({average})',
 
+  'search.label': 'Buscar gastos',
+  'search.placeholder': 'Buscar en todos los meses: nota, categoría o importe',
+  'search.clear': 'Borrar búsqueda',
+  'search.results': '{n} resultados',
+  'search.empty': 'Ningún gasto coincide con «{query}».',
+
   'add.title': 'Nuevo gasto',
   'add.editTitle': 'Editar gasto',
   'add.amount': 'Importe',

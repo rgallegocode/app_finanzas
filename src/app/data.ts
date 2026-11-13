@@ -57,6 +57,15 @@ export function useExpensesUntil(month: MonthKey, months: number): Expense[] | u
   }, [db, month, months]);
 }
 
+/** Todos los gastos (solo se carga mientras hay una búsqueda activa). */
+export function useAllExpenses(enabled: boolean): Expense[] | undefined {
+  const db = useDb();
+  return useLiveQuery(
+    async () => (enabled ? (await db.expenses.toArray()).filter((e) => !e.deleted) : []),
+    [db, enabled],
+  );
+}
+
 export function useMonthIncomes(month: MonthKey): Income[] | undefined {
   const db = useDb();
   return useLiveQuery(async () => {

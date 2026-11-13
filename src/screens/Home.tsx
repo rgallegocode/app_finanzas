@@ -1,9 +1,10 @@
-import { Plus } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { fmt, t } from '../app/config';
 import {
   useBudgets,
   useCategoryLookup,
+  useAllExpenses,
   useExpensesUntil,
   useMonthExpenses,
   useMonthIncomes,
@@ -19,6 +20,7 @@ import { MonthPicker } from '../components/MonthPicker';
 import { ProgressBar } from '../components/ProgressBar';
 import { TopBar } from '../components/TopBar';
 import { deleteExpense, restoreExpense } from '../data/repo';
+import { searchExpenses } from '../domain/search';
 import { budgetSummary, groupByDay, savings, totalsByCategory } from '../domain/stats';
 import type { Income, MonthKey } from '../domain/types';
 import { addDays, todayISO } from '../lib/dates';
@@ -31,13 +33,17 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   const lookup = useCategoryLookup();
   const incomes = useMonthIncomes(month) ?? [];
   const history = useExpensesUntil(month, 6);
+  const [query, setQuery] = useState('');
+  const searching = query.trim().length > 0;
+  const all = useAllExpenses(searching);
   const [editingIncome, setEditingIncome] = useState<Income | 'new' | null>(null);
 
   const today = todayISO();
   const yesterday = addDays(today, -1);
   const list = expenses ?? [];
   const summary = budgetSummary(budgets ?? [], list);
-  const groups = groupByDay(list);
+  const results = searching ? searchExpenses(all ?? [], query, lookup) : [];
+  const groups = groupByDay(searching ? results : list);
   const saving = savings(incomes, list);
 
   const dayLabel = (date: string) =>
@@ -125,8 +131,38 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
           <h2 id="latest" className="section-title">
             {t('home.latest')}
           </h2>
-          {expenses && list.length === 0 && <p className="empty">{t('home.empty')}</p>}
-          {list.length > 0 && <p className="hint">{t('home.swipeHint')}</p>}
+          <div className="search-box">
+            <Search size={18} aria-hidden />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('search.placeholder')}
+              aria-label={t('search.label')}
+            />
+            {searching && (
+              <button
+                type="button"
+                className="icon-btn small"
+                aria-label={t('search.clear')}
+                onClick={() => setQuery('')}
+              >
+                <X size={18} aria-hidden />
+              </button>
+            )}
+          </div>
+          {searching ? (
+            <p className="hint" role="status">
+              {results.length > 0
+                ? t('search.results', { n: results.length })
+                : t('search.empty', { query: query.trim() })}
+            </p>
+          ) : (
+            <>
+              {expenses && list.length === 0 && <p className="empty">{t('home.empty')}</p>}
+              {list.length > 0 && <p className="hint">{t('home.swipeHint')}</p>}
+            </>
+          )}
           {groups.map((g) => (
             <div key={g.date} className="day-group">
               <h3 className="day-heading">
