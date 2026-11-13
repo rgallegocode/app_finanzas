@@ -1,8 +1,10 @@
-# Finanzas
+<img src="public/icon.svg" width="72" alt="Logo de Ducado: un ducado de oro con chistera">
+
+# Ducado
 
 **PWA offline-first de finanzas personales (React, TypeScript) con sincronización sin conflictos sobre Google Sheets API y OAuth en cliente; coste de infraestructura 0 €.**
 
-Apunta un gasto en menos de 5 segundos, mira en qué se te va el dinero cada mes, controla tus suscripciones y ponte un presupuesto por categoría. Tus datos se guardan en una hoja de cálculo **de tu propio Google Drive**: la app no tiene servidor ni base de datos, así que nadie (ni siquiera quien la desarrolla) puede verlos.
+Apunta un gasto en menos de 5 segundos, mira en qué se te va el dinero cada mes, fija un objetivo de ahorro y sigue tus fondos indexados con precios que se actualizan solos. Tus datos se guardan en una hoja de cálculo **de tu propio Google Drive**: la app no tiene servidor ni base de datos, así que nadie (ni siquiera quien la desarrolla) puede verlos.
 
 **[Probar la app →](https://rgallegocode.github.io/app_finanzas/)** (pulsa «Probar la demo» si no quieres iniciar sesión)
 
@@ -18,9 +20,16 @@ Apunta un gasto en menos de 5 segundos, mira en qué se te va el dinero cada mes
 - **Apuntar rápido:** importe → categoría → Guardar. Tres toques, con el teclado numérico ya abierto y las categorías ordenadas por uso.
 - **Inicio:** total gastado en el mes, lo que queda de presupuesto, gasto por categoría y lista de gastos por día (toca para editar, desliza para borrar con opción de deshacer).
 - **Presupuesto:** un importe por categoría y mes, con barras verde / ámbar / rojo y porcentaje. Botón para copiar el del mes anterior.
-- **Recurrentes:** alquiler, Spotify, suscripciones de IA… mensuales, anuales o semanales. Se generan solos cada periodo y ves el total comprometido al mes.
+- **Recurrentes:** alquiler, Spotify, suscripciones de IA… mensuales, anuales o semanales. Se generan solos cada periodo y ves el total comprometido al mes y al año, ordenables por coste anual. Las suscripciones antiguas preguntan «¿Sigues usándola?».
+- **Ingresos y ahorro:** apunta tu nómina y ve cuánto ahorras y en qué porcentaje. Lo que inviertes cuenta como ahorro.
+- **Objetivo de ahorro («págate primero»):** un % de tus ingresos o una cantidad fija. Inicio te dice **cuánto puedes gastar este mes** y **cuánto al día** hasta fin de mes, descontando los recurrentes que faltan por cobrar.
+- **Avisos de presupuesto** al guardar un gasto: «Restaurantes: llevas el 90 % del presupuesto y faltan 12 días».
+- **Evolución:** gasto de los últimos 6 meses, comparación con el mes anterior _a estas alturas_ y categorías que más suben frente a tu media.
+- **Gastos hormiga:** los gastos pequeños y frecuentes proyectados a un año («Cafés: 3,5 veces por semana = 520 € al año»).
+- **Búsqueda** de gastos en todo el historial por nota, categoría o importe.
+- **Inversiones:** fondos indexados, ETF y ETP (por ejemplo, de MyInvestor) con valor actual, ganancia, rentabilidad anual (TIR), peso en la cartera y una proyección a 10 y 20 años. Los precios se actualizan solos.
 - **Funciona sin conexión** y se instala como app en el móvil.
-- **Exporta a CSV** y abre tus datos directamente en Google Sheets.
+- **Exporta a CSV** gastos, ingresos e inversiones, y abre tus datos directamente en Google Sheets.
 - Modo claro y oscuro, accesible con teclado y lector de pantalla.
 
 ## Privacidad
@@ -51,7 +60,7 @@ sequenceDiagram
     Sync->>IDB: limpiar de la cola lo que se subió sin cambios intermedios
 ```
 
-La hoja «Finanzas App» tiene cinco pestañas: **Gastos**, **Recurrentes**, **Presupuestos**, **Categorías** y **Meta** (versión del esquema, para futuras migraciones). Puedes abrirla y leerla: las cabeceras están en español y los importes en euros.
+La hoja «Finanzas App» (conserva el nombre original de la app para que otros dispositivos la encuentren) tiene nueve pestañas: **Gastos**, **Recurrentes**, **Presupuestos**, **Categorías**, **Inversiones**, **Operaciones**, **Ingresos**, **Ajustes** y **Meta** (versión del esquema). Al actualizar la app, las pestañas nuevas se crean solas (`planUpgrade` en `src/sync/sheetSchema.ts`). Puedes abrirla y leerla: las cabeceras están en español y los importes en euros.
 
 ## Decisiones técnicas
 
@@ -69,7 +78,20 @@ La hoja «Finanzas App» tiene cinco pestañas: **Gastos**, **Recurrentes**, **P
 - **Borrados como lápidas:** borrar marca la fila con `borrado = sí` en lugar de eliminarla, para que otro dispositivo que aún tenía el gasto no lo «resucite».
 - **Recurrentes deterministas:** el gasto de un periodo tiene id `recurrenteId-periodo` (p. ej. `alquiler-2026-11`). Dos móviles que abren la app a la vez generan _exactamente_ la misma fila. Si ambos llegan a añadirla, la siguiente sincronización deja una y vacía la otra. Los cobros generados llevan una marca de modificación mínima, así que cualquier edición o borrado tuyo siempre les gana.
 - **Nunca se reescribe la hoja entera:** altas con `values.append`, cambios y borrados sobre la fila de ese id con `values.batchUpdate`.
+- **No se descarga si no ha cambiado:** si no hay nada que subir, se compara la versión del archivo en Drive con la de la última descarga; si coincide, la sincronización es una petición de unos bytes. Por seguridad, se descarga todo al menos cada 15 minutos.
 - Todo esto son **funciones puras** (`src/domain/merge.ts`, `src/domain/recurring.ts`), probadas con tests unitarios y con un test de integración que simula varios dispositivos contra una hoja en memoria (`src/sync/engine.test.ts`).
+
+### Precios de las inversiones sin servidor
+
+Las APIs de cotizaciones no se pueden llamar desde el navegador (bloquean CORS) y las oficiales con fondos europeos son de pago. Así que:
+
+1. El workflow [`prices.yml`](.github/workflows/prices.yml) se ejecuta en GitHub Actions cada 30 minutos durante la sesión europea y tres veces al día fuera de ella.
+2. [`scripts/update-prices.ts`](scripts/update-prices.ts) descarga de Yahoo Finance el último precio de cada producto de [`scripts/catalog.json`](scripts/catalog.json) (por ISIN) y publica `precios.json` en la rama `precios`, en un único commit que se sobrescribe.
+3. La app lo descarga al abrirse desde `raw.githubusercontent.com` y lo guarda en IndexedDB para tenerlo sin conexión.
+
+Es un archivo público y anónimo: el catálogo incluye los fondos indexados más habituales, no los de nadie en concreto, y la app no envía nada al pedirlo. Si un producto no está en el catálogo, se valora con el precio de tu última operación (o añade su ISIN y su símbolo de Yahoo a `catalog.json`).
+
+**Retraso:** los fondos publican su valor liquidativo una vez al día, tras el cierre, y llega a Yahoo con 1-2 días hábiles de retraso. Los ETF y ETP cotizan en bolsa: su precio llega con minutos de retraso durante la sesión.
 
 ### ¿Por qué el scope `drive.file`?
 
@@ -114,6 +136,7 @@ En [Google Cloud Console](https://console.cloud.google.com/):
    - Copia el **ID de cliente** (`xxxx.apps.googleusercontent.com`). No es un secreto: va en el código público de la web.
 5. En tu fork en GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable**, con nombre `VITE_GOOGLE_CLIENT_ID` y como valor el ID de cliente.
 6. Vuelve a lanzar el workflow de despliegue. Listo: «Entrar con Google» ya funciona.
+7. Opcional: en **Actions**, lanza «Precios de inversiones» una vez para crear la rama `precios` (después se ejecuta solo).
 
 ### 3. En local
 
@@ -125,14 +148,14 @@ npm run dev                  # http://localhost:5173/app_finanzas/
 
 ## Desarrollo
 
-| Comando             | Qué hace                       |
-| ------------------- | ------------------------------ |
-| `npm run dev`       | Servidor de desarrollo         |
-| `npm test`          | Tests (Vitest)                 |
-| `npm run lint`      | ESLint                         |
-| `npm run format`    | Prettier                       |
-| `npm run typecheck` | TypeScript estricto            |
-| `npm run build`     | Build de producción en `dist/` |
+| Comando             | Qué hace                                |
+| ------------------- | --------------------------------------- |
+| `npm run dev`       | Servidor de desarrollo                  |
+| `npm test`          | Tests (Vitest): lógica, sync e interfaz |
+| `npm run lint`      | ESLint                                  |
+| `npm run format`    | Prettier                                |
+| `npm run typecheck` | TypeScript estricto                     |
+| `npm run build`     | Build de producción en `dist/`          |
 
 Estructura:
 
