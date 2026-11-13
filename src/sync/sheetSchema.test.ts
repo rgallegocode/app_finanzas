@@ -6,6 +6,8 @@ import {
   expensesSchema,
   firstRowOfRange,
   investmentOpsSchema,
+  planUpgrade,
+  SCHEMA_VERSION,
   recurringSchema,
   rowRange,
 } from './sheetSchema';
@@ -104,5 +106,33 @@ describe('investmentOpsSchema', () => {
     const row = investmentOpsSchema.toRow(compra);
     row[3] = 'Venta';
     expect(investmentOpsSchema.fromRow(row)?.type).toBe('sell');
+  });
+});
+
+describe('planUpgrade', () => {
+  const v1 = ['Gastos', 'Recurrentes', 'Presupuestos', 'Categorías', 'Meta'];
+
+  it('una hoja v1 recibe las pestañas nuevas, cabeceras y la versión actual', () => {
+    const plan = planUpgrade(v1, 1);
+    expect(plan.addSheets.map((s) => s.title)).toEqual(['Inversiones', 'Operaciones']);
+    expect(plan.writeHeadersAndVersion).toBe(true);
+  });
+
+  it('una hoja al día no se toca', () => {
+    expect(planUpgrade([...v1, 'Inversiones', 'Operaciones'], SCHEMA_VERSION)).toEqual({
+      addSheets: [],
+      writeHeadersAndVersion: false,
+    });
+  });
+
+  it('sin versión guardada se trata como la 1 y se guarda la actual', () => {
+    expect(planUpgrade(v1, null).writeHeadersAndVersion).toBe(true);
+  });
+
+  it('una hoja de una versión más nueva no se modifica', () => {
+    expect(planUpgrade(['Gastos'], SCHEMA_VERSION + 1)).toEqual({
+      addSheets: [],
+      writeHeadersAndVersion: false,
+    });
   });
 });

@@ -16,7 +16,15 @@ import type {
  */
 
 export const SPREADSHEET_TITLE = 'Finanzas App';
-export const SCHEMA_VERSION = 1;
+/**
+ * Versión del formato de la hoja, guardada en la pestaña Meta. Historial:
+ *   1. Gastos, Recurrentes, Presupuestos, Categorías y Meta.
+ *   2. Inversiones y Operaciones.
+ * Para cambiar el formato: súbela, añade aquí la línea y, si hace falta algo más que crear
+ * pestañas o reescribir cabeceras, añade el paso en planUpgrade. Una app con una versión
+ * anterior se niega a sincronizar con una hoja más nueva y pide recargar (se actualiza sola).
+ */
+export const SCHEMA_VERSION = 2;
 
 export type TableName =
   'expenses' | 'recurring' | 'budgets' | 'categories' | 'holdings' | 'investmentOps';
@@ -266,6 +274,42 @@ export const investmentOpsSchema: TableSchema<InvestmentOp> = {
 
 export const META_SHEET = 'Meta';
 export const META_HEADERS = ['clave', 'valor'];
+
+export interface SheetSpec {
+  title: string;
+  headers: string[];
+}
+
+/** Todas las pestañas que debe tener la hoja, con sus cabeceras. */
+export function allSheets(): SheetSpec[] {
+  return [
+    ...TABLES.map((t) => ({ title: SCHEMAS[t].sheet, headers: SCHEMAS[t].headers })),
+    { title: META_SHEET, headers: META_HEADERS },
+  ];
+}
+
+export interface UpgradePlan {
+  /** Pestañas que no existen y hay que crear (con su cabecera). */
+  addSheets: SheetSpec[];
+  /** Reescribir las cabeceras de todas las pestañas y guardar la versión actual en Meta. */
+  writeHeadersAndVersion: boolean;
+}
+
+/**
+ * Qué hay que hacer para dejar una hoja existente en SCHEMA_VERSION. Función pura.
+ * `storedVersion` es null si la hoja no tiene versión guardada (se trata como la 1).
+ * Si la hoja es de una versión más nueva no se toca nada: el motor de sync se detiene.
+ */
+export function planUpgrade(existingTitles: string[], storedVersion: number | null): UpgradePlan {
+  const version = storedVersion ?? 1;
+  if (version > SCHEMA_VERSION) return { addSheets: [], writeHeadersAndVersion: false };
+  const existing = new Set(existingTitles);
+  const addSheets = allSheets().filter((s) => !existing.has(s.title));
+  return {
+    addSheets,
+    writeHeadersAndVersion: storedVersion === null || version < SCHEMA_VERSION,
+  };
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const SCHEMAS: Record<TableName, TableSchema<any>> = {

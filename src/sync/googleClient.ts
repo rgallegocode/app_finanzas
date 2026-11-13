@@ -1,13 +1,13 @@
 import { ApiError, AuthError, NetworkError, type SheetsClient } from './client';
 import {
+  allSheets,
   type Cell,
-  META_HEADERS,
   META_SHEET,
+  planUpgrade,
   SCHEMAS,
   SCHEMA_VERSION,
   SPREADSHEET_TITLE,
   type TableName,
-  TABLES,
   columnLetter,
   dataRange,
   firstRowOfRange,
@@ -80,11 +80,6 @@ export function createGoogleClient(
     });
   }
 
-  const allSheets = () => [
-    ...TABLES.map((t) => ({ title: SCHEMAS[t].sheet, headers: SCHEMAS[t].headers })),
-    { title: META_SHEET, headers: META_HEADERS },
-  ];
-
   return {
     async account() {
       const res = await call<{ user: { permissionId: string; emailAddress?: string } }>(
@@ -120,28 +115,30 @@ export function createGoogleClient(
       const info = await call<{ sheets: { properties: { title: string } }[] }>(
         `${SHEETS}/${id}?${q({ fields: 'sheets.properties.title' })}`,
       );
-      const existing = new Set(info.sheets.map((s) => s.properties.title));
-      const missing = allSheets().filter((s) => !existing.has(s.title));
-      if (missing.length > 0) {
+      const titles = info.sheets.map((s) => s.properties.title);
+      let stored: number | null = null;
+      if (titles.includes(META_SHEET)) {
+        const meta = await call<{ values?: Cell[][] }>(
+          `${SHEETS}/${id}/values/${enc(`'${META_SHEET}'!A2:B`)}?${q({ valueRenderOption: 'UNFORMATTED_VALUE' })}`,
+        );
+        const row = meta.values?.find((r) => r[0] === 'versionEsquema');
+        if (row && Number.isFinite(Number(row[1]))) stored = Number(row[1]);
+      }
+
+      const plan = planUpgrade(titles, stored);
+      if (plan.addSheets.length > 0) {
         await call(`${SHEETS}/${id}:batchUpdate`, {
           method: 'POST',
           body: JSON.stringify({
-            requests: missing.map((s) => ({
+            requests: plan.addSheets.map((s) => ({
               addSheet: { properties: { title: s.title, gridProperties: { frozenRowCount: 1 } } },
             })),
           }),
         });
-        await writeHeaders(
-          id,
-          missing,
-          missing.some((s) => s.title === META_SHEET),
-        );
       }
-      const meta = await call<{ values?: Cell[][] }>(
-        `${SHEETS}/${id}/values/${enc(`'${META_SHEET}'!A2:B`)}?${q({ valueRenderOption: 'UNFORMATTED_VALUE' })}`,
-      );
-      const row = meta.values?.find((r) => r[0] === 'versionEsquema');
-      return row ? Number(row[1]) : SCHEMA_VERSION;
+      if (plan.writeHeadersAndVersion) await writeHeaders(id, allSheets(), true);
+      else if (plan.addSheets.length > 0) await writeHeaders(id, plan.addSheets, false);
+      return plan.writeHeadersAndVersion ? SCHEMA_VERSION : (stored ?? SCHEMA_VERSION);
     },
 
     async readTables(id, tables) {
