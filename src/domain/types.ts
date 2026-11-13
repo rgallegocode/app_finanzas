@@ -64,6 +64,31 @@ export interface Budget extends Syncable {
   amount: Cents;
 }
 
+/** Participaciones en millonésimas (enteros), como los céntimos: 12,345678 part. = 12345678. */
+export type MicroUnits = number;
+
+/** Un fondo, ETF o ETP de la cartera. El precio se busca por ISIN en precios.json. */
+export interface Holding extends Syncable {
+  isin: string;
+  name: string;
+  color: string;
+  order: number;
+}
+
+export type InvestmentOpType = 'buy' | 'sell';
+
+/** Una compra (aportación) o venta (reembolso). Un traspaso es una venta en un fondo y una compra en otro. */
+export interface InvestmentOp extends Syncable {
+  holdingId: string;
+  date: ISODate;
+  type: InvestmentOpType;
+  /** Euros que entraron (compra) o salieron (venta) de la inversión, en céntimos. */
+  amount: Cents;
+  units: MicroUnits;
+  note: string;
+  createdAt: string;
+}
+
 /** Marca de modificación de los datos "de fábrica" y de los gastos generados automáticamente:
  * cualquier cambio real del usuario es posterior y por tanto gana siempre. */
 export const BASELINE_TIMESTAMP = '1970-01-01T00:00:00.000Z';
