@@ -95,6 +95,7 @@ export const es = {
   'goal.title': 'Objetivo de ahorro mensual',
   'goal.kindPercent': '% de ingresos',
   'goal.kindAmount': 'Cantidad fija',
+  'goal.kind': 'Tipo',
   'goal.value': 'Objetivo',
   'goal.hint':
     'Págate primero: la app aparta este ahorro y lo que falta por cobrar de tus recurrentes, y te dice cuánto te queda para gastar.',
@@ -189,7 +190,7 @@ export const es = {
   'inv.units': '{units} part.',
   'inv.priceOn': '{price} · {date}',
   'inv.stale': 'Precio sin actualizar desde el {date}',
-  'inv.lastOpPrice': 'Precio de tu última operación',
+  'inv.lastOpPrice': 'precio de tu última compra',
   'inv.noPrice': 'Sin precio',
   'inv.share': '{percent} de la cartera',
   'inv.saved': 'Inversión guardada',

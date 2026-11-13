@@ -101,7 +101,7 @@ function GoalForm({ initial, onDone }: { initial: SavingsGoal | null; onDone: ()
     <form className="form" onSubmit={submit} noValidate>
       <p className="hint">{t('goal.hint')}</p>
       <fieldset className="field">
-        <legend>{t('goal.value')}</legend>
+        <legend>{t('goal.kind')}</legend>
         <div className="segmented">
           {(['percent', 'amount'] as const).map((k) => (
             <label key={k} className={kind === k ? 'selected' : undefined}>

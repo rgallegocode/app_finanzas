@@ -61,9 +61,9 @@ function PriceLine({ p, today }: { p: Position; today: string }) {
   const text = t('inv.priceOn', { price: fmt.price(p.price), date: fmt.date(p.priceDate) });
   if (p.priceSource === 'lastOperation')
     return (
-      <span title={t('inv.lastOpPrice')}>
-        {text} · {t('inv.lastOpPrice')}
-      </span>
+      <>
+        {text} ({t('inv.lastOpPrice')})
+      </>
     );
   if (isStale(p.priceDate, today))
     return (
@@ -135,9 +135,11 @@ export function Investments() {
               >
                 <HoldingIcon color={p.holding.color} />
                 <span className="expense-text">
-                  <span className="expense-title">{p.holding.name}</span>
+                  <span className="expense-title wrap">{p.holding.name}</span>
                   <span className="expense-sub">
-                    {t('inv.units', { units: fmt.units(p.units) })} ·{' '}
+                    {t('inv.units', { units: fmt.units(p.units) })}
+                  </span>
+                  <span className="expense-sub">
                     <PriceLine p={p} today={today} />
                   </span>
                 </span>
