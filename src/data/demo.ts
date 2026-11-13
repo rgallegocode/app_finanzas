@@ -1,6 +1,7 @@
 import { budgetId } from '../domain/budget';
 import { generateDueExpenses } from '../domain/recurring';
-import type { Budget, Expense, Recurring } from '../domain/types';
+import { UNIT_SCALE } from '../domain/investments';
+import type { Budget, Expense, Holding, InvestmentOp, Recurring } from '../domain/types';
 import { BASELINE_TIMESTAMP } from '../domain/types';
 import { addDays, addMonths, currentMonth, todayISO } from '../lib/dates';
 import type { FinanzasDB } from './db';
@@ -127,6 +128,80 @@ const DEMO_BUDGET: Record<string, number> = {
   salud: 6000,
 };
 
+/**
+ * Cartera de ejemplo: aportaciones mensuales durante 18 meses. Los precios de cada compra se
+ * reconstruyen hacia atrás desde un precio de referencia con una rentabilidad anual supuesta; al
+ * abrir la demo se valora con el precio real descargado (si no hay conexión, con el de la última compra).
+ */
+const DEMO_HOLDINGS: { holding: Holding; monthly: number; refPrice: number; annual: number }[] = [
+  {
+    holding: {
+      id: 'demo-global',
+      isin: 'IE00B03HCZ61',
+      name: 'Vanguard Global Stock Index Fund Inv EUR Acc',
+      color: '#2563eb',
+      order: 0,
+      updatedAt: BASELINE_TIMESTAMP,
+      deleted: false,
+    },
+    monthly: 30000,
+    refPrice: 64.36,
+    annual: 0.1,
+  },
+  {
+    holding: {
+      id: 'demo-emergentes',
+      isin: 'LU0996177134',
+      name: 'Amundi Index MSCI Emerging Markets AE-C',
+      color: '#ea580c',
+      order: 1,
+      updatedAt: BASELINE_TIMESTAMP,
+      deleted: false,
+    },
+    monthly: 7500,
+    refPrice: 243.53,
+    annual: 0.06,
+  },
+  {
+    holding: {
+      id: 'demo-bitcoin',
+      isin: 'GB00BJYDH287',
+      name: 'WisdomTree Physical Bitcoin',
+      color: '#a16207',
+      order: 2,
+      updatedAt: BASELINE_TIMESTAMP,
+      deleted: false,
+    },
+    monthly: 5000,
+    refPrice: 14.85,
+    annual: 0.35,
+  },
+];
+
+function demoInvestments(today: string): { holdings: Holding[]; ops: InvestmentOp[] } {
+  const ops: InvestmentOp[] = [];
+  const thisMonth = today.slice(0, 7);
+  for (const { holding, monthly, refPrice, annual } of DEMO_HOLDINGS) {
+    for (let ago = 18; ago >= 1; ago--) {
+      const date = `${addMonths(thisMonth, -ago)}-05`;
+      const price = refPrice / Math.pow(1 + annual, ago / 12);
+      ops.push({
+        id: `${holding.id}-${date}`,
+        holdingId: holding.id,
+        date,
+        type: 'buy',
+        amount: monthly,
+        units: Math.round((monthly / 100 / price) * UNIT_SCALE),
+        note: 'Aportación periódica',
+        createdAt: `${date}T09:00:00.000Z`,
+        updatedAt: BASELINE_TIMESTAMP,
+        deleted: false,
+      });
+    }
+  }
+  return { holdings: DEMO_HOLDINGS.map((h) => h.holding), ops };
+}
+
 /** Rellena la base de datos de la demo con ~3 meses de gastos realistas. */
 export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> {
   const rand = mulberry32(20261112);
@@ -171,7 +246,19 @@ export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> 
     })),
   );
 
-  await db.transaction('rw', [db.expenses, db.recurring, db.budgets, db.categories], async () => {
+  const { holdings, ops } = demoInvestments(today);
+
+  const tables = [
+    db.expenses,
+    db.recurring,
+    db.budgets,
+    db.categories,
+    db.holdings,
+    db.investmentOps,
+  ];
+  await db.transaction('rw', tables, async () => {
+    await db.holdings.bulkPut(holdings);
+    await db.investmentOps.bulkPut(ops);
     await db.categories.bulkPut(DEFAULT_CATEGORIES);
     await db.expenses.bulkPut(expenses);
     await db.recurring.bulkPut(recurring);

@@ -1,0 +1,31 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { portfolioSummary, position } from '../domain/investments';
+import { FinanzasDB } from './db';
+import { seedDemo } from './demo';
+
+describe('seedDemo', () => {
+  it('incluye una cartera de inversiones con más de un año de aportaciones', async () => {
+    const db = new FinanzasDB('demo-test', false);
+    await seedDemo(db, new Date('2026-11-13T10:00:00'));
+    const holdings = await db.holdings.toArray();
+    const ops = await db.investmentOps.toArray();
+    expect(holdings).toHaveLength(3);
+    expect(ops).toHaveLength(54);
+
+    // Sin precios descargados: se valora con el precio de la última compra.
+    const positions = holdings.map((h) =>
+      position(
+        h,
+        ops.filter((o) => o.holdingId === h.id),
+        undefined,
+      ),
+    );
+    const summary = portfolioSummary(positions, ops, '2026-11-13');
+    expect(summary.costBasis).toBe(18 * (30000 + 7500 + 5000));
+    expect(summary.gain).toBeGreaterThan(0);
+    expect(summary.annualReturn).not.toBeNull();
+    db.close();
+    await db.delete();
+  });
+});
