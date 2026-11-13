@@ -6,6 +6,7 @@ import type {
   Category,
   Expense,
   Holding,
+  Income,
   InvestmentOp,
   MonthKey,
   Recurring,
@@ -40,6 +41,16 @@ export function useMonthExpenses(month: MonthKey): Expense[] | undefined {
     const { start, end } = monthRange(month);
     return (await db.expenses.where('date').between(start, end, true, true).toArray()).filter(
       (e) => !e.deleted,
+    );
+  }, [db, month]);
+}
+
+export function useMonthIncomes(month: MonthKey): Income[] | undefined {
+  const db = useDb();
+  return useLiveQuery(async () => {
+    const { start, end } = monthRange(month);
+    return (await db.incomes.where('date').between(start, end, true, true).toArray()).filter(
+      (i) => !i.deleted,
     );
   }, [db, month]);
 }

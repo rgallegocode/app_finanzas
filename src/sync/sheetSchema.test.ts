@@ -5,6 +5,7 @@ import {
   dataRange,
   expensesSchema,
   firstRowOfRange,
+  incomesSchema,
   investmentOpsSchema,
   planUpgrade,
   SCHEMA_VERSION,
@@ -114,12 +115,12 @@ describe('planUpgrade', () => {
 
   it('una hoja v1 recibe las pestañas nuevas, cabeceras y la versión actual', () => {
     const plan = planUpgrade(v1, 1);
-    expect(plan.addSheets.map((s) => s.title)).toEqual(['Inversiones', 'Operaciones']);
+    expect(plan.addSheets.map((s) => s.title)).toEqual(['Inversiones', 'Operaciones', 'Ingresos']);
     expect(plan.writeHeadersAndVersion).toBe(true);
   });
 
   it('una hoja al día no se toca', () => {
-    expect(planUpgrade([...v1, 'Inversiones', 'Operaciones'], SCHEMA_VERSION)).toEqual({
+    expect(planUpgrade([...v1, 'Inversiones', 'Operaciones', 'Ingresos'], SCHEMA_VERSION)).toEqual({
       addSheets: [],
       writeHeadersAndVersion: false,
     });
@@ -134,5 +135,22 @@ describe('planUpgrade', () => {
       addSheets: [],
       writeHeadersAndVersion: false,
     });
+  });
+});
+
+describe('incomesSchema', () => {
+  it('ida y vuelta', () => {
+    const nomina = {
+      id: 'i1',
+      date: '2026-11-28',
+      amount: 215000,
+      note: 'Nómina',
+      createdAt: '2026-11-28T08:00:00.000Z',
+      updatedAt: '2026-11-28T08:00:00.000Z',
+      deleted: false,
+    };
+    const row = incomesSchema.toRow(nomina);
+    expect(row[2]).toBe(2150);
+    expect(incomesSchema.fromRow(row)).toEqual(nomina);
   });
 });

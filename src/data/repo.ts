@@ -5,6 +5,7 @@ import type {
   Category,
   Expense,
   Holding,
+  Income,
   InvestmentOp,
   MonthKey,
   Recurring,
@@ -79,6 +80,33 @@ export async function deleteExpense(db: FinanzasDB, expense: Expense): Promise<v
 
 export async function restoreExpense(db: FinanzasDB, expense: Expense): Promise<void> {
   await save(db, 'expenses', [touch({ ...expense, deleted: false })]);
+}
+
+// ---- Ingresos ----
+
+export async function saveIncome(
+  db: FinanzasDB,
+  data: Pick<Income, 'date' | 'amount' | 'note'> & { id?: string },
+): Promise<void> {
+  const existing = data.id ? await db.incomes.get(data.id) : undefined;
+  const now = nowISO();
+  await save(db, 'incomes', [
+    {
+      ...data,
+      id: data.id ?? newId(),
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      deleted: false,
+    },
+  ]);
+}
+
+export async function deleteIncome(db: FinanzasDB, income: Income): Promise<void> {
+  await save(db, 'incomes', [touch({ ...income, deleted: true })]);
+}
+
+export async function restoreIncome(db: FinanzasDB, income: Income): Promise<void> {
+  await save(db, 'incomes', [touch({ ...income, deleted: false })]);
 }
 
 // ---- Recurrentes ----

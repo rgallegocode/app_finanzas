@@ -4,6 +4,7 @@ import type {
   Expense,
   Frequency,
   Holding,
+  Income,
   InvestmentOp,
   Recurring,
   Syncable,
@@ -20,14 +21,15 @@ export const SPREADSHEET_TITLE = 'Finanzas App';
  * Versión del formato de la hoja, guardada en la pestaña Meta. Historial:
  *   1. Gastos, Recurrentes, Presupuestos, Categorías y Meta.
  *   2. Inversiones y Operaciones.
+ *   3. Ingresos.
  * Para cambiar el formato: súbela, añade aquí la línea y, si hace falta algo más que crear
  * pestañas o reescribir cabeceras, añade el paso en planUpgrade. Una app con una versión
  * anterior se niega a sincronizar con una hoja más nueva y pide recargar (se actualiza sola).
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export type TableName =
-  'expenses' | 'recurring' | 'budgets' | 'categories' | 'holdings' | 'investmentOps';
+  'expenses' | 'recurring' | 'budgets' | 'categories' | 'holdings' | 'investmentOps' | 'incomes';
 export type Cell = string | number | boolean;
 
 export interface TableSchema<T extends Syncable> {
@@ -272,6 +274,33 @@ export const investmentOpsSchema: TableSchema<InvestmentOp> = {
   },
 };
 
+export const incomesSchema: TableSchema<Income> = {
+  sheet: 'Ingresos',
+  headers: ['id', 'fecha', 'importe', 'nota', 'creadoEn', 'modificadoEn', 'borrado'],
+  toRow: (i) => [
+    i.id,
+    i.date,
+    toEuros(i.amount),
+    i.note,
+    i.createdAt,
+    i.updatedAt,
+    i.deleted ? 'sí' : '',
+  ],
+  fromRow: (r) => {
+    const id = str(r[0]);
+    if (!id) return null;
+    return {
+      id,
+      date: toISODate(r[1]),
+      amount: toCents(r[2]),
+      note: str(r[3]),
+      createdAt: str(r[4]),
+      updatedAt: str(r[5]),
+      deleted: yes(r[6]),
+    };
+  },
+};
+
 export const META_SHEET = 'Meta';
 export const META_HEADERS = ['clave', 'valor'];
 
@@ -319,6 +348,7 @@ export const SCHEMAS: Record<TableName, TableSchema<any>> = {
   categories: categoriesSchema,
   holdings: holdingsSchema,
   investmentOps: investmentOpsSchema,
+  incomes: incomesSchema,
 };
 
 export const TABLES: TableName[] = [
@@ -328,6 +358,7 @@ export const TABLES: TableName[] = [
   'expenses',
   'holdings',
   'investmentOps',
+  'incomes',
 ];
 
 /** Letra de columna (1 -> A, 27 -> AA). */

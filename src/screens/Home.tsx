@@ -1,17 +1,19 @@
 import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { fmt, t } from '../app/config';
-import { useBudgets, useCategoryLookup, useMonthExpenses } from '../app/data';
+import { useBudgets, useCategoryLookup, useMonthExpenses, useMonthIncomes } from '../app/data';
 import { navigate, ROUTES } from '../app/router';
 import { useDb } from '../app/session';
 import { useToast } from '../app/toast';
 import { CategoryBars } from '../components/CategoryBars';
 import { ExpenseItem } from '../components/ExpenseItem';
+import { IncomeList } from '../components/Incomes';
 import { MonthPicker } from '../components/MonthPicker';
 import { ProgressBar } from '../components/ProgressBar';
 import { TopBar } from '../components/TopBar';
 import { deleteExpense, restoreExpense } from '../data/repo';
-import { budgetSummary, groupByDay, totalsByCategory } from '../domain/stats';
-import type { MonthKey } from '../domain/types';
+import { budgetSummary, groupByDay, savings, totalsByCategory } from '../domain/stats';
+import type { Income, MonthKey } from '../domain/types';
 import { addDays, todayISO } from '../lib/dates';
 
 export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: MonthKey) => void }) {
@@ -20,12 +22,15 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   const expenses = useMonthExpenses(month);
   const budgets = useBudgets(month);
   const lookup = useCategoryLookup();
+  const incomes = useMonthIncomes(month) ?? [];
+  const [editingIncome, setEditingIncome] = useState<Income | 'new' | null>(null);
 
   const today = todayISO();
   const yesterday = addDays(today, -1);
   const list = expenses ?? [];
   const summary = budgetSummary(budgets ?? [], list);
   const groups = groupByDay(list);
+  const saving = savings(incomes, list);
 
   const dayLabel = (date: string) =>
     date === today
@@ -73,7 +78,29 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
               </button>
             </p>
           )}
+          <p className="summary-income">
+            {saving.rate !== null && (
+              <span className={saving.saved >= 0 ? 'status-ok' : 'status-over'}>
+                {saving.saved >= 0
+                  ? t('income.summary', {
+                      income: fmt.money(saving.income),
+                      saved: fmt.money(saving.saved),
+                      rate: fmt.percent(saving.rate),
+                    })
+                  : t('income.summaryNegative', {
+                      income: fmt.money(saving.income),
+                      amount: fmt.money(-saving.saved),
+                    })}{' '}
+                ·{' '}
+              </span>
+            )}
+            <button type="button" className="link-btn" onClick={() => setEditingIncome('new')}>
+              {t('income.add')}
+            </button>
+          </p>
         </section>
+
+        <IncomeList incomes={incomes} editing={editingIncome} setEditing={setEditingIncome} />
 
         {list.length > 0 && (
           <section className="card" aria-labelledby="by-cat">

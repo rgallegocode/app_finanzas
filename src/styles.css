@@ -1115,3 +1115,23 @@ a.settings-link:hover {
 .prose p {
   margin-bottom: 6px;
 }
+
+/* ===== Ingresos ===== */
+.summary-income {
+  font-size: 0.9rem;
+}
+.income-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 10px 12px;
+  min-height: 52px;
+  border-radius: 12px;
+}
+.settings-list > li + li {
+  border-top: 1px solid var(--border);
+}

@@ -1,7 +1,7 @@
 import { budgetId } from '../domain/budget';
 import { generateDueExpenses } from '../domain/recurring';
 import { UNIT_SCALE } from '../domain/investments';
-import type { Budget, Expense, Holding, InvestmentOp, Recurring } from '../domain/types';
+import type { Budget, Expense, Holding, Income, InvestmentOp, Recurring } from '../domain/types';
 import { BASELINE_TIMESTAMP } from '../domain/types';
 import { addDays, addMonths, currentMonth, todayISO } from '../lib/dates';
 import type { FinanzasDB } from './db';
@@ -248,6 +248,17 @@ export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> 
 
   const { holdings, ops } = demoInvestments(today);
 
+  // Nómina el día 1 de cada mes de la demo.
+  const incomes: Income[] = [addMonths(month, -2), addMonths(month, -1), month].map((m) => ({
+    id: `nomina-${m}`,
+    date: `${m}-01`,
+    amount: 215000,
+    note: 'Nómina',
+    createdAt: `${m}-01T08:00:00.000Z`,
+    updatedAt: BASELINE_TIMESTAMP,
+    deleted: false,
+  }));
+
   const tables = [
     db.expenses,
     db.recurring,
@@ -255,8 +266,10 @@ export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> 
     db.categories,
     db.holdings,
     db.investmentOps,
+    db.incomes,
   ];
   await db.transaction('rw', tables, async () => {
+    await db.incomes.bulkPut(incomes);
     await db.holdings.bulkPut(holdings);
     await db.investmentOps.bulkPut(ops);
     await db.categories.bulkPut(DEFAULT_CATEGORIES);

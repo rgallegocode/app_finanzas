@@ -50,6 +50,22 @@ export function categoriesByUsage(
   );
 }
 
+export interface Savings {
+  income: Cents;
+  spent: Cents;
+  /** Ingresos − gastos (negativo si gastas más de lo que entra). */
+  saved: Cents;
+  /** Ahorro / ingresos; null si no hay ingresos. */
+  rate: number | null;
+}
+
+export function savings(incomes: { amount: Cents }[], expenses: { amount: Cents }[]): Savings {
+  const income = sumAmounts(incomes);
+  const spent = sumAmounts(expenses);
+  const saved = income - spent;
+  return { income, spent, saved, rate: income > 0 ? saved / income : null };
+}
+
 export type BudgetStatus = 'ok' | 'warning' | 'over';
 
 export interface BudgetLine {

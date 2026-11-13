@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { budgetLines, budgetStatus, budgetSummary, categoriesByUsage, groupByDay } from './stats';
+import {
+  budgetLines,
+  budgetStatus,
+  budgetSummary,
+  categoriesByUsage,
+  groupByDay,
+  savings,
+} from './stats';
 import type { Category, Expense } from './types';
 
 const cat = (id: string, order: number): Category => ({
@@ -136,5 +143,20 @@ describe('groupByDay', () => {
       ['2026-11-11', 200],
       ['2026-11-10', 400],
     ]);
+  });
+});
+
+describe('savings', () => {
+  it('calcula el ahorro y la tasa sobre los ingresos', () => {
+    expect(savings([{ amount: 200000 }], [{ amount: 150000 }])).toEqual({
+      income: 200000,
+      spent: 150000,
+      saved: 50000,
+      rate: 0.25,
+    });
+  });
+
+  it('sin ingresos no hay tasa', () => {
+    expect(savings([], [{ amount: 100 }]).rate).toBeNull();
   });
 });

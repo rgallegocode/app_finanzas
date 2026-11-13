@@ -1,5 +1,13 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Budget, Category, Expense, Holding, InvestmentOp, Recurring } from '../domain/types';
+import type {
+  Budget,
+  Category,
+  Expense,
+  Holding,
+  Income,
+  InvestmentOp,
+  Recurring,
+} from '../domain/types';
 import type { TableName } from '../sync/sheetSchema';
 import { DEFAULT_CATEGORIES } from './defaults';
 
@@ -25,6 +33,7 @@ export class FinanzasDB extends Dexie {
   categories!: EntityTable<Category, 'id'>;
   holdings!: EntityTable<Holding, 'id'>;
   investmentOps!: EntityTable<InvestmentOp, 'id'>;
+  incomes!: EntityTable<Income, 'id'>;
   outbox!: EntityTable<OutboxEntry, 'id'>;
   meta!: EntityTable<MetaEntry, 'key'>;
 
@@ -47,6 +56,8 @@ export class FinanzasDB extends Dexie {
       holdings: 'id, order',
       investmentOps: 'id, holdingId, date',
     });
+    // v3: ingresos.
+    this.version(3).stores({ incomes: 'id, date' });
     this.on('populate', (tx) => {
       void tx.table('categories').bulkAdd(DEFAULT_CATEGORIES);
     });
@@ -54,7 +65,7 @@ export class FinanzasDB extends Dexie {
 
   table4(name: TableName) {
     return this.table(name) as Dexie.Table<
-      Expense | Recurring | Budget | Category | Holding | InvestmentOp,
+      Expense | Recurring | Budget | Category | Holding | InvestmentOp | Income,
       string
     >;
   }

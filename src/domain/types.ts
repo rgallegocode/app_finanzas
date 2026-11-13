@@ -35,6 +35,14 @@ export interface Expense extends Syncable {
   createdAt: string;
 }
 
+/** Un ingreso (nómina, factura cobrada, devolución…). */
+export interface Income extends Syncable {
+  date: ISODate;
+  amount: Cents;
+  note: string;
+  createdAt: string;
+}
+
 export type Frequency = 'monthly' | 'yearly' | 'weekly';
 
 export interface Recurring extends Syncable {

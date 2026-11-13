@@ -60,6 +60,17 @@ export const es = {
   'home.saved': 'Gasto guardado',
   'home.updated': 'Gasto actualizado',
 
+  'income.title': 'Ingresos',
+  'income.summary': 'Ingresos {income} · Ahorras {saved} ({rate})',
+  'income.summaryNegative': 'Ingresos {income} · Gastas {amount} más de lo que entra',
+  'income.add': 'Añadir ingreso',
+  'income.new': 'Nuevo ingreso',
+  'income.edit': 'Editar ingreso',
+  'income.notePlaceholder': 'Nómina, factura, devolución…',
+  'income.saved': 'Ingreso guardado',
+  'income.deleted': 'Ingreso borrado',
+  'income.untitled': 'Ingreso',
+
   'add.title': 'Nuevo gasto',
   'add.editTitle': 'Editar gasto',
   'add.amount': 'Importe',
