@@ -47,6 +47,13 @@ export function SavingsGoalSummary({ income, spent }: { income: Cents; spent: Ce
             ? t('goal.canSpend', { amount: fmt.money(a.available) })
             : t('goal.over', { amount: fmt.money(-a.available) })}
         </p>
+        {a.available > 0 && (
+          <p className="goal-daily">
+            {a.daysLeft === 1
+              ? t('goal.perDayLast', { amount: fmt.money(a.perDay) })
+              : t('goal.perDay', { amount: fmt.money(a.perDay), days: a.daysLeft })}
+          </p>
+        )}
         <p className="hint">
           {t('goal.detail', {
             save: fmt.money(a.saveTarget),

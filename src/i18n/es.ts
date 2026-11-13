@@ -84,6 +84,8 @@ export const es = {
   'search.empty': 'Ningún gasto coincide con «{query}».',
 
   'goal.canSpend': 'Puedes gastar {amount} este mes',
+  'goal.perDay': 'Te quedan {amount} al día durante {days} días',
+  'goal.perDayLast': 'Hoy puedes gastar {amount}',
   'goal.over': 'Te has comido {amount} de tu objetivo de ahorro',
   'goal.detail': 'Ahorro: {save} ({goal}) · Recurrentes por cobrar: {pending}',
   'goal.needIncome': 'Apunta tus ingresos del mes para ver cuánto puedes gastar.',

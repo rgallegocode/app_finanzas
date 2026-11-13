@@ -1247,3 +1247,6 @@ a.settings-link:hover {
   font-size: 1.15rem;
   font-weight: 700;
 }
+.goal-daily {
+  font-weight: 600;
+}
