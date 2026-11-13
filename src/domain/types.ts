@@ -43,6 +43,11 @@ export interface Income extends Syncable {
   createdAt: string;
 }
 
+/** Ajuste del usuario que se sincroniza entre dispositivos (clave → valor de texto). */
+export interface Setting extends Syncable {
+  value: string;
+}
+
 export type Frequency = 'monthly' | 'yearly' | 'weekly';
 
 export interface Recurring extends Syncable {

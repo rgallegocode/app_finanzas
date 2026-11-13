@@ -1234,3 +1234,16 @@ a.settings-link:hover {
 .search-box:focus-within {
   border-color: var(--primary);
 }
+
+/* ===== Objetivo de ahorro ===== */
+.goal-box {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.goal-available {
+  font-size: 1.15rem;
+  font-weight: 700;
+}

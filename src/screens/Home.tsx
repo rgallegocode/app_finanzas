@@ -15,6 +15,7 @@ import { useToast } from '../app/toast';
 import { CategoryBars } from '../components/CategoryBars';
 import { ExpenseItem } from '../components/ExpenseItem';
 import { IncomeList } from '../components/Incomes';
+import { SavingsGoalSummary } from '../components/SavingsGoal';
 import { Trends } from '../components/Trends';
 import { MonthPicker } from '../components/MonthPicker';
 import { ProgressBar } from '../components/ProgressBar';
@@ -23,7 +24,7 @@ import { deleteExpense, restoreExpense } from '../data/repo';
 import { searchExpenses } from '../domain/search';
 import { budgetSummary, groupByDay, savings, totalsByCategory } from '../domain/stats';
 import type { Income, MonthKey } from '../domain/types';
-import { addDays, todayISO } from '../lib/dates';
+import { addDays, monthOf, todayISO } from '../lib/dates';
 
 export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: MonthKey) => void }) {
   const db = useDb();
@@ -112,6 +113,9 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
               {t('income.add')}
             </button>
           </p>
+          {month === monthOf(today) && (
+            <SavingsGoalSummary income={saving.income} spent={saving.spent} />
+          )}
         </section>
 
         <IncomeList incomes={incomes} editing={editingIncome} setEditing={setEditingIncome} />

@@ -83,6 +83,23 @@ export const es = {
   'search.results': '{n} resultados',
   'search.empty': 'Ningún gasto coincide con «{query}».',
 
+  'goal.canSpend': 'Puedes gastar {amount} este mes',
+  'goal.over': 'Te has comido {amount} de tu objetivo de ahorro',
+  'goal.detail': 'Ahorro: {save} ({goal}) · Recurrentes por cobrar: {pending}',
+  'goal.needIncome': 'Apunta tus ingresos del mes para ver cuánto puedes gastar.',
+  'goal.set': 'Fijar objetivo de ahorro',
+  'goal.edit': 'Cambiar objetivo',
+  'goal.title': 'Objetivo de ahorro mensual',
+  'goal.kindPercent': '% de ingresos',
+  'goal.kindAmount': 'Cantidad fija',
+  'goal.value': 'Objetivo',
+  'goal.hint':
+    'Págate primero: la app aparta este ahorro y lo que falta por cobrar de tus recurrentes, y te dice cuánto te queda para gastar.',
+  'goal.invalid': 'Escribe un porcentaje entre 1 y 99 o una cantidad mayor que 0',
+  'goal.saved': 'Objetivo guardado',
+  'goal.removed': 'Objetivo eliminado',
+  'goal.remove': 'Quitar objetivo',
+
   'add.title': 'Nuevo gasto',
   'add.editTitle': 'Editar gasto',
   'add.amount': 'Importe',

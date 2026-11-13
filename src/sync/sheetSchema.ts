@@ -7,6 +7,7 @@ import type {
   Income,
   InvestmentOp,
   Recurring,
+  Setting,
   Syncable,
 } from '../domain/types';
 
@@ -26,14 +27,22 @@ export const SPREADSHEET_TITLE = 'Finanzas App';
  *   1. Gastos, Recurrentes, Presupuestos, Categorías y Meta.
  *   2. Inversiones y Operaciones.
  *   3. Ingresos.
+ *   4. Ajustes (objetivo de ahorro).
  * Para cambiar el formato: súbela, añade aquí la línea y, si hace falta algo más que crear
  * pestañas o reescribir cabeceras, añade el paso en planUpgrade. Una app con una versión
  * anterior se niega a sincronizar con una hoja más nueva y pide recargar (se actualiza sola).
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export type TableName =
-  'expenses' | 'recurring' | 'budgets' | 'categories' | 'holdings' | 'investmentOps' | 'incomes';
+  | 'expenses'
+  | 'recurring'
+  | 'budgets'
+  | 'categories'
+  | 'holdings'
+  | 'investmentOps'
+  | 'incomes'
+  | 'settings';
 export type Cell = string | number | boolean;
 
 export interface TableSchema<T extends Syncable> {
@@ -305,6 +314,17 @@ export const incomesSchema: TableSchema<Income> = {
   },
 };
 
+export const settingsSchema: TableSchema<Setting> = {
+  sheet: 'Ajustes',
+  headers: ['clave', 'valor', 'modificadoEn', 'borrado'],
+  toRow: (s) => [s.id, s.value, s.updatedAt, s.deleted ? 'sí' : ''],
+  fromRow: (r) => {
+    const id = str(r[0]);
+    if (!id) return null;
+    return { id, value: str(r[1]), updatedAt: str(r[2]), deleted: yes(r[3]) };
+  },
+};
+
 export const META_SHEET = 'Meta';
 export const META_HEADERS = ['clave', 'valor'];
 
@@ -353,6 +373,7 @@ export const SCHEMAS: Record<TableName, TableSchema<any>> = {
   holdings: holdingsSchema,
   investmentOps: investmentOpsSchema,
   incomes: incomesSchema,
+  settings: settingsSchema,
 };
 
 export const TABLES: TableName[] = [
@@ -363,6 +384,7 @@ export const TABLES: TableName[] = [
   'holdings',
   'investmentOps',
   'incomes',
+  'settings',
 ];
 
 /** Letra de columna (1 -> A, 27 -> AA). */

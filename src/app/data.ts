@@ -128,6 +128,15 @@ export function usePrices(): PricesFile | null | undefined {
   );
 }
 
+/** Valor de un ajuste sincronizado ('' mientras carga o si no existe). */
+export function useSetting(key: string): string | undefined {
+  const db = useDb();
+  return useLiveQuery(async () => {
+    const s = await db.settings.get(key);
+    return s && !s.deleted ? s.value : '';
+  }, [db, key]);
+}
+
 export function useMeta<T>(key: string): T | undefined {
   const db = useDb();
   return useLiveQuery(async () => (await db.meta.get(key))?.value as T | undefined, [db, key]);

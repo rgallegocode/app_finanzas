@@ -9,6 +9,7 @@ import {
   investmentOpsSchema,
   planUpgrade,
   SCHEMA_VERSION,
+  settingsSchema,
   recurringSchema,
   rowRange,
 } from './sheetSchema';
@@ -115,12 +116,19 @@ describe('planUpgrade', () => {
 
   it('una hoja v1 recibe las pestañas nuevas, cabeceras y la versión actual', () => {
     const plan = planUpgrade(v1, 1);
-    expect(plan.addSheets.map((s) => s.title)).toEqual(['Inversiones', 'Operaciones', 'Ingresos']);
+    expect(plan.addSheets.map((s) => s.title)).toEqual([
+      'Inversiones',
+      'Operaciones',
+      'Ingresos',
+      'Ajustes',
+    ]);
     expect(plan.writeHeadersAndVersion).toBe(true);
   });
 
   it('una hoja al día no se toca', () => {
-    expect(planUpgrade([...v1, 'Inversiones', 'Operaciones', 'Ingresos'], SCHEMA_VERSION)).toEqual({
+    expect(
+      planUpgrade([...v1, 'Inversiones', 'Operaciones', 'Ingresos', 'Ajustes'], SCHEMA_VERSION),
+    ).toEqual({
       addSheets: [],
       writeHeadersAndVersion: false,
     });
@@ -152,5 +160,17 @@ describe('incomesSchema', () => {
     const row = incomesSchema.toRow(nomina);
     expect(row[2]).toBe(2150);
     expect(incomesSchema.fromRow(row)).toEqual(nomina);
+  });
+});
+
+describe('settingsSchema', () => {
+  it('ida y vuelta', () => {
+    const s = {
+      id: 'objetivoAhorro',
+      value: '30%',
+      updatedAt: '2026-11-13T10:00:00Z',
+      deleted: false,
+    };
+    expect(settingsSchema.fromRow(settingsSchema.toRow(s))).toEqual(s);
   });
 });

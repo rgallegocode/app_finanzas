@@ -1,4 +1,5 @@
 import { budgetId } from '../domain/budget';
+import { SAVINGS_GOAL_KEY } from '../domain/goal';
 import { generateDueExpenses } from '../domain/recurring';
 import { UNIT_SCALE } from '../domain/investments';
 import type { Budget, Expense, Holding, Income, InvestmentOp, Recurring } from '../domain/types';
@@ -267,9 +268,16 @@ export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> 
     db.holdings,
     db.investmentOps,
     db.incomes,
+    db.settings,
   ];
   await db.transaction('rw', tables, async () => {
     await db.incomes.bulkPut(incomes);
+    await db.settings.put({
+      id: SAVINGS_GOAL_KEY,
+      value: '20%',
+      updatedAt: BASELINE_TIMESTAMP,
+      deleted: false,
+    });
     await db.holdings.bulkPut(holdings);
     await db.investmentOps.bulkPut(ops);
     await db.categories.bulkPut(DEFAULT_CATEGORIES);

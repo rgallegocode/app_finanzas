@@ -9,6 +9,7 @@ import type {
   InvestmentOp,
   MonthKey,
   Recurring,
+  Setting,
   Syncable,
 } from '../domain/types';
 import { todayISO } from '../lib/dates';
@@ -290,6 +291,20 @@ export async function deleteInvestmentOp(db: FinanzasDB, op: InvestmentOp): Prom
 
 export async function restoreInvestmentOp(db: FinanzasDB, op: InvestmentOp): Promise<void> {
   await save(db, 'investmentOps', [touch({ ...op, deleted: false })]);
+}
+
+// ---- Ajustes sincronizados ----
+
+/** Guarda un ajuste; con `null` lo borra. */
+export async function setSetting(db: FinanzasDB, key: string, value: string | null): Promise<void> {
+  const existing = await db.settings.get(key);
+  if (value === null) {
+    if (existing && !existing.deleted)
+      await save(db, 'settings', [touch({ ...existing, deleted: true })]);
+    return;
+  }
+  const setting: Setting = { id: key, value, updatedAt: nowISO(), deleted: false };
+  await save(db, 'settings', [setting]);
 }
 
 // ---- Exportación ----
