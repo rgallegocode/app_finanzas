@@ -178,6 +178,7 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
               totals={totalsByCategory(list)}
               lookup={lookup}
               showPercent={false}
+              limit={4}
               onSelect={(id) => navigate(ROUTES.category(id))}
             />
           </section>

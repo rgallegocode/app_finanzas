@@ -69,6 +69,8 @@ export const es = {
   'home.more': 'Ver más ({shown} de {total})',
   'home.dayEarned': 'Ingresado el día: {amount}',
   'home.byCategory': 'Por categoría',
+  'home.showAllCats': 'Ver todas ({n})',
+  'home.showLessCats': 'Ver menos',
   'home.latest': 'Movimientos',
   'home.empty': 'Aún no hay gastos este mes. Pulsa + para apuntar el primero.',
   'home.add': 'Añadir gasto',

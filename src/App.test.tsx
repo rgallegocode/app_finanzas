@@ -101,6 +101,16 @@ describe('App (modo demo)', () => {
     expect(within(card).getByText(/presupuesto/)).toBeTruthy();
   });
 
+  it('Inicio enseña 4 categorías y se puede desplegar el resto', async () => {
+    const user = await openDemo();
+    const region = await screen.findByRole('region', { name: 'Por categoría' });
+    expect(within(region).getAllByRole('listitem')).toHaveLength(4);
+    await user.click(within(region).getByRole('button', { name: /^Ver todas \(\d+\)$/ }));
+    expect(within(region).getAllByRole('listitem').length).toBeGreaterThan(4);
+    await user.click(within(region).getByRole('button', { name: 'Ver menos' }));
+    expect(within(region).getAllByRole('listitem')).toHaveLength(4);
+  });
+
   it('el + abre siempre un gasto; el selector lo cambia a ingreso', async () => {
     const user = await openDemo();
     await user.click(screen.getByRole('button', { name: 'Añadir gasto' }));
