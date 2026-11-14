@@ -66,6 +66,15 @@ export function useAllExpenses(enabled: boolean): Expense[] | undefined {
   );
 }
 
+/** Todos los ingresos (solo se carga mientras hay una búsqueda activa). */
+export function useAllIncomes(enabled: boolean): Income[] | undefined {
+  const db = useDb();
+  return useLiveQuery(
+    async () => (enabled ? (await db.incomes.toArray()).filter((i) => !i.deleted) : []),
+    [db, enabled],
+  );
+}
+
 export function useMonthIncomes(month: MonthKey): Income[] | undefined {
   const db = useDb();
   return useLiveQuery(async () => {

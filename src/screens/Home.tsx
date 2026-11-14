@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { fmt, t } from '../app/config';
 import {
   useAllExpenses,
+  useAllIncomes,
   useBudgets,
   useCategoryLookup,
   useMonthExpenses,
@@ -23,7 +24,7 @@ import {
   SAVINGS_GOAL_KEY,
   type MonthClose,
 } from '../domain/goal';
-import { searchExpenses } from '../domain/search';
+import { searchExpenses, searchIncomes } from '../domain/search';
 import { groupMovementsByDay, sumAmounts, totalsByCategory } from '../domain/stats';
 import type { MonthKey } from '../domain/types';
 import { monthOf, todayISO } from '../lib/dates';
@@ -46,6 +47,7 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   const [query, setQuery] = useState('');
   const searching = query.trim().length > 0;
   const all = useAllExpenses(searching);
+  const allIncomes = useAllIncomes(searching);
 
   const today = todayISO();
   const list = expenses ?? [];
@@ -68,8 +70,10 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   });
 
   const results = searching ? searchExpenses(all ?? [], query, lookup) : [];
+  const incomeResults = searching ? searchIncomes(allIncomes ?? [], query) : [];
+  const found = results.length + incomeResults.length;
   const { days, total } = searching
-    ? groupMovementsByDay(results, [])
+    ? groupMovementsByDay(results, incomeResults)
     : groupMovementsByDay(list, incomeList, pages * PAGE_SIZE);
   const shown = Math.min(total, pages * PAGE_SIZE);
   const loaded = expenses !== undefined && incomes !== undefined;
@@ -210,8 +214,8 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
           </div>
           {searching ? (
             <p className="hint" role="status">
-              {results.length > 0
-                ? t('search.results', { n: results.length })
+              {found > 0
+                ? t('search.results', { n: found })
                 : t('search.empty', { query: query.trim() })}
             </p>
           ) : (

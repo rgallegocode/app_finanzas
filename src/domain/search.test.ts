@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalize, searchExpenses } from './search';
-import type { Category, Expense } from './types';
+import { normalize, searchExpenses, searchIncomes } from './search';
+import type { Category, Expense, Income } from './types';
 
 const cats: Record<string, string> = { cafes: 'Cafés', super: 'Supermercado' };
 const lookup = (id: string) => ({ id, name: cats[id] ?? id }) as Category;
@@ -51,4 +51,26 @@ describe('searchExpenses', () => {
 
 describe('normalize', () => {
   it('quita tildes', () => expect(normalize(' Ñandú Café ')).toBe('nandu cafe'));
+});
+
+describe('searchIncomes', () => {
+  const inc = (date: string, cents: number, note: string): Income => ({
+    id: note,
+    date,
+    amount: cents,
+    note,
+    createdAt: `${date}T10:00:00.000Z`,
+    updatedAt: '',
+    deleted: false,
+  });
+  const incomes = [
+    inc('2026-10-28', 215000, 'Nómina octubre'),
+    inc('2026-11-03', 4500, 'Bizum cena'),
+  ];
+
+  it('busca en la nota sin tildes', () =>
+    expect(searchIncomes(incomes, 'nomina').map((i) => i.note)).toEqual(['Nómina octubre']));
+
+  it('busca por importe exacto', () =>
+    expect(searchIncomes(incomes, '45').map((i) => i.note)).toEqual(['Bizum cena']));
 });

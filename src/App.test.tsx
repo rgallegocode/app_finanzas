@@ -148,13 +148,18 @@ describe('App (modo demo)', () => {
     expect(await screen.findAllByText('12,34 €')).not.toHaveLength(0);
   });
 
-  it('busca gastos en todos los meses', async () => {
+  it('busca gastos e ingresos en todos los meses', async () => {
     const user = await openDemo();
-    await user.type(screen.getByLabelText('Buscar gastos'), 'mercadona');
+    const box = () => screen.getByLabelText('Buscar movimientos');
+    await user.type(box(), 'mercadona');
     expect(await screen.findByText(/\d+ resultados/)).toBeTruthy();
-    await user.clear(screen.getByLabelText('Buscar gastos'));
-    await user.type(screen.getByLabelText('Buscar gastos'), 'zzzz');
-    expect(await screen.findByText(/Ningún gasto coincide/)).toBeTruthy();
+    await user.clear(box());
+    await user.type(box(), 'nómina');
+    expect(await screen.findByText(/\d+ resultados?/)).toBeTruthy();
+    expect((await screen.findAllByText(/^\+[\d.]+,\d{2} €$/)).length).toBeGreaterThan(0);
+    await user.clear(box());
+    await user.type(box(), 'zzzz');
+    expect(await screen.findByText(/Ningún movimiento coincide/)).toBeTruthy();
   });
 
   it('enseña la cartera de inversiones y el detalle de un fondo', async () => {

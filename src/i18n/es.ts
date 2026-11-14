@@ -105,11 +105,11 @@ export const es = {
   'trends.paceDown': 'Llevas un {percent} menos que el mes pasado a estas alturas',
   'trends.rise': '{category}: +{percent} sobre tu media ({average})',
 
-  'search.label': 'Buscar gastos',
+  'search.label': 'Buscar movimientos',
   'search.placeholder': 'Buscar en todos los meses: nota, categoría o importe',
   'search.clear': 'Borrar búsqueda',
   'search.results': '{n} resultados',
-  'search.empty': 'Ningún gasto coincide con «{query}».',
+  'search.empty': 'Ningún movimiento coincide con «{query}».',
 
   'goal.canSpend': 'Puedes gastar {amount} este mes',
   'goal.perDay': 'Te quedan {amount} al día durante {days} días',

@@ -1,4 +1,4 @@
-import type { Category, Expense } from './types';
+import type { Category, Expense, Income } from './types';
 
 /** Minúsculas y sin tildes: "Café" encuentra "cafe" y al revés. */
 export function normalize(s: string): string {
@@ -6,16 +6,15 @@ export function normalize(s: string): string {
 }
 
 /**
- * Filtra gastos por texto: busca en la nota y en el nombre de la categoría. Si la búsqueda es un
- * importe ("12", "12,5", "12.50") también encuentra los gastos de ese importe exacto.
- * Todas las palabras tienen que aparecer. Devuelve del más reciente al más antiguo.
+ * Filtro común: todas las palabras aparecen en el texto del movimiento o, si la búsqueda es un
+ * importe ("12", "12,5", "12.50"), coincide el importe exacto. Del más reciente al más antiguo.
  */
-export function searchExpenses(
-  expenses: Expense[],
+function search<T extends { amount: number; date: string; createdAt: string }>(
+  items: T[],
   query: string,
-  lookup: (id: string) => Category,
-  limit = 200,
-): Expense[] {
+  text: (item: T) => string,
+  limit: number,
+): T[] {
   const q = normalize(query);
   if (!q) return [];
   const words = q.split(/\s+/);
@@ -23,12 +22,27 @@ export function searchExpenses(
     ? Math.round(Number(q.replace(',', '.')) * 100)
     : null;
 
-  return expenses
+  return items
     .filter((e) => {
       if (amount !== null && e.amount === amount) return true;
-      const haystack = normalize(`${e.note} ${lookup(e.categoryId).name}`);
+      const haystack = normalize(text(e));
       return words.every((w) => haystack.includes(w));
     })
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, limit);
+}
+
+/** Gastos por nota, nombre de categoría o importe. */
+export function searchExpenses(
+  expenses: Expense[],
+  query: string,
+  lookup: (id: string) => Category,
+  limit = 200,
+): Expense[] {
+  return search(expenses, query, (e) => `${e.note} ${lookup(e.categoryId).name}`, limit);
+}
+
+/** Ingresos por nota o importe. */
+export function searchIncomes(incomes: Income[], query: string, limit = 200): Income[] {
+  return search(incomes, query, (i) => i.note, limit);
 }
