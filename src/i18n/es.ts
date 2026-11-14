@@ -224,10 +224,28 @@ export const es = {
   'inv.deleted': 'Inversión eliminada',
   'inv.deleteConfirm': '¿Eliminar «{name}» y todas sus operaciones?',
   'inv.projection': 'Proyección',
-  'inv.projectionLine':
-    'Si mantienes {monthly}/mes al {rate} anual, en {years} años tendrías unos {value}',
+  'inv.projectionMonthly': 'Aportación mensual',
+  'inv.projectionAverage':
+    'Es tu media de los últimos 12 meses ({average}/mes). Cámbiala para ver otros escenarios.',
+  'inv.projectionCustom': 'Tu media de los últimos 12 meses es {average}/mes.',
+  'inv.projectionUseAverage': 'Usar la media',
+  'inv.projectionRate': 'Rentabilidad anual',
+  'inv.projectionUseDefaultRate': 'Volver al {rate}',
+  'inv.projectionIn': 'Dentro de {years} años ({date})',
+  'inv.projectionInOne': 'Dentro de 1 año ({date})',
+  'inv.projectionYear': 'Año de la proyección',
+  'inv.projectionContributed': 'Aportado',
+  'inv.projectionGain': 'Ganado en total',
+  'inv.projectionYearGain': 'Ganado ese año',
+  'inv.projectionTip': 'Toca la gráfica o mueve la barra para ver otro año.',
+  'inv.projectionChart':
+    'Gráfica de la proyección: en {years} años tendrías unos {value}, de los que {contributed} serían aportaciones',
+  'inv.projectionToday': 'Hoy',
+  'inv.projectionYearShort': '{years} a',
+  'inv.projectionLegendValue': 'Valor estimado',
+  'inv.projectionLegendContributed': 'Lo que aportas',
   'inv.projectionHint':
-    'Aportación media de tus últimos 12 meses. Estimación con rentabilidad constante: no es una garantía.',
+    'Estimación con una rentabilidad constante del {rate} anual e interés compuesto mensual: no es una garantía.',
   'inv.pricesUpdated': 'Precios actualizados {time}',
   'inv.pricesSource':
     'Precios de Yahoo Finance con 1-2 días de retraso en fondos y unos minutos en ETF/ETP.',

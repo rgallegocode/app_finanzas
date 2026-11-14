@@ -9,11 +9,13 @@ export function MoneyInput({
   onCommit,
   label,
   placeholder = '—',
+  id,
 }: {
   value: Cents | null;
   onCommit: (v: Cents | null) => void;
   label: string;
   placeholder?: string;
+  id?: string;
 }) {
   const [text, setText] = useState(value === null ? '' : centsToInput(value, settings.locale));
   // Si el valor cambia desde fuera (sincronización, copiar mes anterior), se refleja en el campo.
@@ -36,6 +38,7 @@ export function MoneyInput({
   return (
     <span className="money-input">
       <input
+        id={id}
         inputMode="decimal"
         enterKeyHint="done"
         aria-label={label}

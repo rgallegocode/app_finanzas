@@ -42,3 +42,34 @@ export function projectValue(
   const growth = Math.pow(1 + i, n);
   return Math.round(present * growth + (monthly * (growth - 1)) / i);
 }
+
+export interface ProjectionPoint {
+  year: number;
+  /** Lo que habrás puesto tú: lo que ya tienes más las aportaciones. */
+  contributed: Cents;
+  /** Valor estimado con el interés compuesto. */
+  value: Cents;
+  /** Rentabilidad generada solo durante ese año (0 en el año 0). */
+  yearGain: Cents;
+}
+
+/** Un punto por año, del 0 (hoy) al `years`, para dibujar la gráfica de la proyección. */
+export function projectionSeries(
+  present: Cents,
+  monthly: Cents,
+  annualRate: number,
+  years: number,
+): ProjectionPoint[] {
+  const points: ProjectionPoint[] = [];
+  for (let year = 0; year <= years; year++) {
+    const value = projectValue(present, monthly, annualRate, year);
+    const prev = points[year - 1];
+    points.push({
+      year,
+      contributed: present + monthly * 12 * year,
+      value,
+      yearGain: prev ? value - prev.value - monthly * 12 : 0,
+    });
+  }
+  return points;
+}

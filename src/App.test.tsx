@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -221,6 +221,27 @@ describe('App (modo demo)', () => {
     await user.click(within(nav).getByRole('link', { name: 'Inversiones' }));
     expect(await screen.findByText('Valor de tu cartera')).toBeTruthy();
     expect(screen.getByText(/Proyección/)).toBeTruthy();
+    expect(screen.getByRole('img', { name: /Gráfica de la proyección/ })).toBeTruthy();
+    const total = () => screen.getByText(/^Dentro de \d+ años?/).nextSibling?.textContent;
+    const before = total();
+    const monthly = screen.getByLabelText('Aportación mensual');
+    await user.clear(monthly);
+    await user.type(monthly, '1000{Enter}');
+    expect(await screen.findByRole('button', { name: 'Usar la media' })).toBeTruthy();
+    expect(total()).not.toBe(before);
+    await user.click(screen.getByRole('button', { name: 'Usar la media' }));
+    expect(total()).toBe(before);
+    const rate = screen.getByLabelText('Rentabilidad anual');
+    await user.clear(rate);
+    await user.type(rate, '5{Enter}');
+    expect(await screen.findByRole('button', { name: /Volver al 8/ })).toBeTruthy();
+    expect(total()).not.toBe(before);
+    await user.click(screen.getByRole('button', { name: /Volver al 8/ }));
+    expect(total()).toBe(before);
+    fireEvent.change(screen.getByRole('slider', { name: 'Año de la proyección' }), {
+      target: { value: '20' },
+    });
+    expect(screen.getByText(/^Dentro de 20 años/)).toBeTruthy();
     await user.click(await screen.findByText('WisdomTree Physical Bitcoin'));
     expect(await screen.findByText('GB00BJYDH287')).toBeTruthy();
     expect(screen.getAllByText(/Compra ·/).length).toBe(18);

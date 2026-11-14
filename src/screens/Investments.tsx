@@ -1,10 +1,11 @@
 import { Pencil, Plus, Trash2, TrendingUp } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type PointerEvent } from 'react';
 import { currencySymbol, fmt, settings, t } from '../app/config';
 import { useHoldings, useInvestmentOps, usePrices } from '../app/data';
 import { navigate, ROUTES } from '../app/router';
 import { useDb } from '../app/session';
 import { useToast } from '../app/toast';
+import { MoneyInput } from '../components/MoneyInput';
 import { Sheet } from '../components/Sheet';
 import { TopBar } from '../components/TopBar';
 import { CATEGORY_COLORS } from '../data/defaults';
@@ -23,7 +24,11 @@ import {
   UNIT_SCALE,
   type Position,
 } from '../domain/investments';
-import { averageMonthlyContribution, projectValue } from '../domain/projection';
+import {
+  averageMonthlyContribution,
+  projectionSeries,
+  type ProjectionPoint,
+} from '../domain/projection';
 import type { Holding, InvestmentOp, InvestmentOpType } from '../domain/types';
 import { todayISO } from '../lib/dates';
 import { centsToInput, parseAmount, parseUnits, unitsToInput } from '../lib/money';
@@ -195,29 +200,283 @@ export function Investments() {
   );
 }
 
-const RATE = 0.07;
+const DEFAULT_RATE = 0.08;
+const MAX_RATE = 0.3;
+const HORIZON = 30;
+const MONTHLY_KEY = 'projection.monthly';
+const RATE_KEY = 'projection.rate';
 
-/** «Si mantienes X €/mes al 7 % anual, en N años tendrías ~Y €». */
+/** Un número guardado en este dispositivo (null si no hay o no se puede leer). */
+function readStored(key: string): number | null {
+  try {
+    const raw = localStorage.getItem(key);
+    const n = raw === null ? NaN : Number(raw);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStored(key: string, v: number | null) {
+  try {
+    if (v === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, String(v));
+  } catch {
+    // Sin almacenamiento: la elección dura lo que dure la pantalla.
+  }
+}
+
+const inYears = (years: number) =>
+  t(years === 1 ? 'inv.projectionInOne' : 'inv.projectionIn', {
+    years,
+    date: new Date().getFullYear() + years,
+  });
+
+const formatRate = (rate: number) =>
+  new Intl.NumberFormat(settings.locale, { style: 'percent', maximumFractionDigits: 2 }).format(
+    rate,
+  );
+
+const compactMoney = (cents: number) =>
+  new Intl.NumberFormat(settings.locale, {
+    style: 'currency',
+    currency: settings.currency,
+    notation: 'compact',
+    maximumFractionDigits: 0,
+  }).format(cents / 100);
+
+/** Campo de rentabilidad anual en %, que guarda al salir o con Intro. */
+function RateInput({ value, onCommit }: { value: number; onCommit: (v: number) => void }) {
+  const show = (v: number) =>
+    (Math.round(v * 10000) / 100).toLocaleString(settings.locale, { maximumFractionDigits: 2 });
+  const [text, setText] = useState(show(value));
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    setText(show(value));
+  }
+  const commit = () => {
+    const n = Number(text.trim().replace(',', '.'));
+    if (text.trim() === '' || !Number.isFinite(n) || n < 0) {
+      setText(show(value));
+      return;
+    }
+    const next = Math.min(MAX_RATE, n / 100);
+    setText(show(next));
+    if (next !== value) onCommit(next);
+  };
+  return (
+    <span className="money-input">
+      <input
+        id="projection-rate"
+        inputMode="decimal"
+        enterKeyHint="done"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+      />
+      <span aria-hidden>%</span>
+    </span>
+  );
+}
+
+/** Cuánto tendrías y cuánto habrías ganado cada año, con la aportación y la rentabilidad que elijas. */
 function Projection({ value, ops }: { value: number; ops: InvestmentOp[] }) {
-  const monthly = averageMonthlyContribution(ops, todayISO());
-  if (monthly <= 0) return null;
+  const average = averageMonthlyContribution(ops, todayISO());
+  const [custom, setCustom] = useState<number | null>(() => readStored(MONTHLY_KEY));
+  const [rate, setRate] = useState<number>(() =>
+    Math.min(MAX_RATE, readStored(RATE_KEY) ?? DEFAULT_RATE),
+  );
+  const [year, setYear] = useState(10);
+  const monthly = custom ?? average;
+  const series = projectionSeries(value, monthly, rate, HORIZON);
+  const p = series[year]!;
+
+  const changeMonthly = (v: number | null) => {
+    const next = v === null || v === average ? null : v;
+    setCustom(next);
+    writeStored(MONTHLY_KEY, next);
+  };
+  const changeRate = (v: number) => {
+    setRate(v);
+    writeStored(RATE_KEY, v === DEFAULT_RATE ? null : v);
+  };
+
   return (
     <section className="card" aria-labelledby="projection">
       <h2 id="projection" className="section-title">
         {t('inv.projection')}
       </h2>
-      {[10, 20].map((years) => (
-        <p key={years} className="projection-line">
-          {t('inv.projectionLine', {
-            monthly: fmt.money(monthly),
-            rate: fmt.percent(RATE),
-            years,
-            value: fmt.moneyShort(projectValue(value, monthly, RATE, years)),
-          })}
+      <div className="projection-input">
+        <label htmlFor="projection-monthly">{t('inv.projectionMonthly')}</label>
+        <MoneyInput
+          id="projection-monthly"
+          label={t('inv.projectionMonthly')}
+          value={monthly}
+          onCommit={changeMonthly}
+        />
+      </div>
+      <p className="hint projection-source">
+        {custom === null ? (
+          t('inv.projectionAverage', { average: fmt.money(average) })
+        ) : (
+          <>
+            {t('inv.projectionCustom', { average: fmt.money(average) })}{' '}
+            <button type="button" className="link-btn" onClick={() => changeMonthly(null)}>
+              {t('inv.projectionUseAverage')}
+            </button>
+          </>
+        )}
+      </p>
+      <div className="projection-input">
+        <label htmlFor="projection-rate">{t('inv.projectionRate')}</label>
+        <RateInput value={rate} onCommit={changeRate} />
+      </div>
+      {rate !== DEFAULT_RATE && (
+        <p className="hint projection-source">
+          <button type="button" className="link-btn" onClick={() => changeRate(DEFAULT_RATE)}>
+            {t('inv.projectionUseDefaultRate', { rate: formatRate(DEFAULT_RATE) })}
+          </button>
         </p>
-      ))}
-      <p className="hint">{t('inv.projectionHint')}</p>
+      )}
+
+      <div className="projection-readout" aria-live="polite">
+        <span className="projection-years">{inYears(year)}</span>
+        <span className="projection-value amount">{fmt.moneyShort(p.value)}</span>
+        <dl className="projection-stats">
+          <div>
+            <dt>{t('inv.projectionContributed')}</dt>
+            <dd className="amount">{fmt.moneyShort(p.contributed)}</dd>
+          </div>
+          <div>
+            <dt>{t('inv.projectionGain')}</dt>
+            <dd className="amount status-ok">+{fmt.moneyShort(p.value - p.contributed)}</dd>
+          </div>
+          <div>
+            <dt>{t('inv.projectionYearGain')}</dt>
+            <dd className="amount status-ok">+{fmt.moneyShort(p.yearGain)}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <ProjectionChart series={series} selected={year} onSelect={setYear} />
+
+      <label className="projection-slider">
+        <span className="sr-only">{t('inv.projectionYear')}</span>
+        <input
+          type="range"
+          min={1}
+          max={HORIZON}
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
+          aria-valuetext={inYears(year)}
+        />
+      </label>
+      <p className="hint">{t('inv.projectionHint', { rate: formatRate(rate) })}</p>
     </section>
+  );
+}
+
+/** Paso «redondo» (1, 2, 5 × 10ⁿ) para las líneas del eje de importes. */
+function niceStep(raw: number): number {
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const f = raw / mag;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag;
+}
+
+/** Valor estimado sobre lo aportado, con ejes; tocar o arrastrar elige el año. */
+function ProjectionChart({
+  series,
+  selected,
+  onSelect,
+}: {
+  series: ProjectionPoint[];
+  selected: number;
+  onSelect: (year: number) => void;
+}) {
+  const W = 340;
+  const H = 200;
+  const pad = { top: 14, right: 14, bottom: 24, left: 52 };
+  const last = series[series.length - 1]!;
+  const step = niceStep(Math.max(1, last.value, last.contributed) / 4);
+  const max = Math.ceil(Math.max(1, last.value, last.contributed) / step) * step;
+  const x = (year: number) => pad.left + (year / last.year) * (W - pad.left - pad.right);
+  const y = (cents: number) => pad.top + (1 - cents / max) * (H - pad.top - pad.bottom);
+  const line = (key: 'value' | 'contributed') =>
+    series
+      .map((p, i) => `${i ? 'L' : 'M'}${x(p.year).toFixed(1)},${y(p[key]).toFixed(1)}`)
+      .join('');
+  const base = y(0);
+  const area = (key: 'value' | 'contributed') =>
+    `${line(key)}L${x(last.year).toFixed(1)},${base}L${x(0).toFixed(1)},${base}Z`;
+  const ticks = Array.from({ length: Math.round(max / step) }, (_, i) => (i + 1) * step);
+  const p = series[selected]!;
+
+  const pick = (e: PointerEvent<SVGSVGElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const svgX = ((e.clientX - box.left) / box.width) * W;
+    const year = Math.round(((svgX - pad.left) / (W - pad.left - pad.right)) * last.year);
+    onSelect(Math.min(last.year, Math.max(1, year)));
+  };
+
+  return (
+    <figure className="projection-chart">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={t('inv.projectionChart', {
+          years: last.year,
+          value: fmt.moneyShort(last.value),
+          contributed: fmt.moneyShort(last.contributed),
+        })}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          pick(e);
+        }}
+        onPointerMove={(e) => e.buttons && pick(e)}
+      >
+        {ticks.map((v) => (
+          <g key={v}>
+            <line className="pc-grid" x1={pad.left} x2={W - pad.right} y1={y(v)} y2={y(v)} />
+            <text className="pc-label" x={pad.left - 6} y={y(v) + 4} textAnchor="end">
+              {compactMoney(v)}
+            </text>
+          </g>
+        ))}
+        <line className="pc-axis" x1={pad.left} x2={W - pad.right} y1={base} y2={base} />
+        <path className="pc-area-value" d={area('value')} />
+        <path className="pc-area-contributed" d={area('contributed')} />
+        <path className="pc-line-value" d={line('value')} />
+        <path className="pc-line-contributed" d={line('contributed')} />
+        <line className="pc-marker" x1={x(selected)} x2={x(selected)} y1={pad.top} y2={base} />
+        <circle className="pc-dot-contributed" cx={x(selected)} cy={y(p.contributed)} r={3.5} />
+        <circle className="pc-dot" cx={x(selected)} cy={y(p.value)} r={5} />
+        {[0, 5, 10, 15, 20, 25, 30]
+          .filter((yr) => yr <= last.year)
+          .map((yr) => (
+            <text
+              key={yr}
+              className="pc-label"
+              x={x(yr)}
+              y={H - 6}
+              textAnchor={yr === last.year ? 'end' : 'middle'}
+            >
+              {yr === 0 ? t('inv.projectionToday') : t('inv.projectionYearShort', { years: yr })}
+            </text>
+          ))}
+      </svg>
+      <figcaption className="projection-legend">
+        <span>
+          <i className="swatch swatch-value" aria-hidden /> {t('inv.projectionLegendValue')}
+        </span>
+        <span>
+          <i className="swatch swatch-contributed" aria-hidden />{' '}
+          {t('inv.projectionLegendContributed')}
+        </span>
+        <span className="projection-tip">{t('inv.projectionTip')}</span>
+      </figcaption>
+    </figure>
   );
 }
 

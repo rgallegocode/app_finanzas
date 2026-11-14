@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { averageMonthlyContribution, netInvested, projectValue } from './projection';
+import {
+  averageMonthlyContribution,
+  netInvested,
+  projectionSeries,
+  projectValue,
+} from './projection';
 import type { InvestmentOp } from './types';
 
 let n = 0;
@@ -51,5 +56,23 @@ describe('projectValue', () => {
 
   it('sin rentabilidad es la suma de aportaciones', () => {
     expect(projectValue(100000, 10000, 0, 1)).toBe(220000);
+  });
+});
+
+describe('projectionSeries', () => {
+  it('un punto por año, empezando por lo que ya tienes', () => {
+    const s = projectionSeries(100000, 10000, 0.08, 20);
+    expect(s).toHaveLength(21);
+    expect(s[0]).toEqual({ year: 0, contributed: 100000, value: 100000, yearGain: 0 });
+    expect(s[20]!.contributed).toBe(100000 + 10000 * 240);
+    expect(s[20]!.value).toBe(projectValue(100000, 10000, 0.08, 20));
+    expect(s[20]!.value).toBeGreaterThan(s[20]!.contributed);
+  });
+
+  it('lo ganado cada año suma la rentabilidad total', () => {
+    const s = projectionSeries(100000, 10000, 0.08, 10);
+    const total = s.reduce((sum, p) => sum + p.yearGain, 0);
+    expect(total).toBe(s[10]!.value - s[10]!.contributed);
+    expect(s[10]!.yearGain).toBeGreaterThan(s[1]!.yearGain);
   });
 });
