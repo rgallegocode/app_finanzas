@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -9,6 +9,7 @@ import { ToastProvider } from './app/toast';
 import { DB_NAMES, FinanzasDB } from './data/db';
 import { setSetting } from './data/repo';
 import { SAVINGS_GOAL_KEY } from './domain/goal';
+import { todayISO } from './lib/dates';
 
 /**
  * Tests de interfaz: la app entera en modo demo, como la usa una persona (botones y textos
@@ -112,6 +113,44 @@ describe('App (modo demo)', () => {
     expect(within(region).getAllByRole('listitem').length).toBeGreaterThan(4);
     await user.click(within(region).getByRole('button', { name: 'Ver menos' }));
     expect(within(region).getAllByRole('listitem')).toHaveLength(4);
+  });
+
+  it('un cobro de recurrente hoy no se come el cupo de hoy', async () => {
+    await openDemo();
+    await screen.findByRole('region', { name: 'Hoy puedes gastar' });
+    const total = () =>
+      screen.getByRole('region', { name: 'Hoy puedes gastar' }).querySelector('.available-total')!
+        .textContent!;
+    const before = cents(total());
+    const db = new FinanzasDB(DB_NAMES.demo, false);
+    const today = todayISO();
+    await db.expenses.put({
+      id: `prueba-${today}`,
+      date: today,
+      amount: 100,
+      categoryId: 'cafes',
+      note: '',
+      recurringId: 'prueba',
+      createdAt: `${today}T08:00:00.000Z`,
+      updatedAt: `${today}T08:00:00.000Z`,
+      deleted: false,
+    });
+    await waitFor(() => expect(cents(total())).not.toBe(before));
+    // El euro sale del mes y se reparte entre los días que quedan; no se resta entero de hoy.
+    // (Si se restara de hoy, bajaría 1 € o hasta 0 si quedaba menos: por eso el mínimo.)
+    const drop = before - cents(total());
+    expect(drop).toBeGreaterThanOrEqual(0);
+    expect(drop).toBeLessThan(Math.min(100, before));
+  });
+
+  it('con objetivo pero sin ingresos ni presupuesto, pide apuntar ingresos', async () => {
+    await openDemo();
+    await screen.findByRole('region', { name: 'Hoy puedes gastar' });
+    const db = new FinanzasDB(DB_NAMES.demo, false);
+    await db.budgets.clear();
+    await db.incomes.clear();
+    expect(await screen.findByText(/Apunta tus ingresos del mes/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Fijar objetivo de ahorro' })).toBeNull();
   });
 
   it('sin presupuesto ni objetivo, Inicio deja fijar el objetivo de ahorro', async () => {
