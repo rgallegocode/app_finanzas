@@ -6,6 +6,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { App } from './App';
 import { SessionProvider } from './app/session';
 import { ToastProvider } from './app/toast';
+import { DB_NAMES, FinanzasDB } from './data/db';
+import { setSetting } from './data/repo';
+import { SAVINGS_GOAL_KEY } from './domain/goal';
 
 /**
  * Tests de interfaz: la app entera en modo demo, como la usa una persona (botones y textos
@@ -109,6 +112,17 @@ describe('App (modo demo)', () => {
     expect(within(region).getAllByRole('listitem').length).toBeGreaterThan(4);
     await user.click(within(region).getByRole('button', { name: 'Ver menos' }));
     expect(within(region).getAllByRole('listitem')).toHaveLength(4);
+  });
+
+  it('sin presupuesto ni objetivo, Inicio deja fijar el objetivo de ahorro', async () => {
+    const user = await openDemo();
+    await screen.findByRole('region', { name: 'Hoy puedes gastar' });
+    const db = new FinanzasDB(DB_NAMES.demo, false);
+    await db.budgets.clear();
+    await setSetting(db, SAVINGS_GOAL_KEY, null);
+    expect(await screen.findByRole('button', { name: 'Crear presupuesto' })).toBeTruthy();
+    await user.click(await screen.findByRole('button', { name: 'Fijar objetivo de ahorro' }));
+    expect(await screen.findByRole('dialog', { name: 'Objetivo de ahorro mensual' })).toBeTruthy();
   });
 
   it('el + abre siempre un gasto; el selector lo cambia a ingreso', async () => {

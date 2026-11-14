@@ -15,6 +15,7 @@ import { navigate, ROUTES, useHistoryState } from '../app/router';
 import { CategoryBars } from '../components/CategoryBars';
 import { MonthPicker } from '../components/MonthPicker';
 import { MovementList } from '../components/MovementList';
+import { GoalSheet } from '../components/SavingsGoal';
 import { TopBar } from '../components/TopBar';
 import {
   homeSummary,
@@ -45,6 +46,7 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   // Páginas cargadas: se recuerda al volver de editar un gasto, igual que el scroll.
   const [pages, setPages] = useHistoryState('pages', 1);
   const [query, setQuery] = useState('');
+  const [goalOpen, setGoalOpen] = useState(false);
   const searching = query.trim().length > 0;
   const all = useAllExpenses(searching);
   const allIncomes = useAllIncomes(searching);
@@ -148,7 +150,10 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
                   </p>
                 ) : (
                   <p className="summary-remaining muted">
-                    {t('home.noBudget')} ·{' '}
+                    {goal && s.daysLeft !== null && income === 0
+                      ? t('goal.needIncome')
+                      : t('home.noBudget')}{' '}
+                    ·{' '}
                     <button
                       type="button"
                       className="link-btn"
@@ -156,6 +161,19 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
                     >
                       {t('home.setBudget')}
                     </button>
+                    {!goal && s.daysLeft !== null && (
+                      <>
+                        {' '}
+                        ·{' '}
+                        <button
+                          type="button"
+                          className="link-btn"
+                          onClick={() => setGoalOpen(true)}
+                        >
+                          {t('goal.set')}
+                        </button>
+                      </>
+                    )}
                   </p>
                 )}
               </>
@@ -233,6 +251,7 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
           )}
         </section>
       </main>
+      <GoalSheet open={goalOpen} onClose={() => setGoalOpen(false)} />
       <button
         type="button"
         className="fab"

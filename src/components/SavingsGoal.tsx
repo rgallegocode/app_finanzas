@@ -72,10 +72,18 @@ export function SavingsGoalSummary({ income, spent }: { income: Cents; spent: Ce
   return (
     <div className="goal-box">
       {body}
-      <Sheet title={t('goal.title')} open={editing} onClose={() => setEditing(false)}>
-        <GoalForm initial={goal} onDone={() => setEditing(false)} />
-      </Sheet>
+      <GoalSheet open={editing} onClose={() => setEditing(false)} />
     </div>
+  );
+}
+
+/** Panel para fijar, cambiar o quitar el objetivo de ahorro. */
+export function GoalSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const goal = parseGoal(useSetting(SAVINGS_GOAL_KEY));
+  return (
+    <Sheet title={t('goal.title')} open={open} onClose={onClose}>
+      <GoalForm key={String(open)} initial={goal} onDone={onClose} />
+    </Sheet>
   );
 }
 
