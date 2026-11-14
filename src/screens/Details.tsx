@@ -3,6 +3,7 @@ import {
   useBudgets,
   useCategoryLookup,
   useExpensesUntil,
+  useIncomesUntil,
   useInvestmentOps,
   useMonthExpenses,
   useMonthIncomes,
@@ -13,6 +14,7 @@ import { CategoryBars } from '../components/CategoryBars';
 import { MonthPicker } from '../components/MonthPicker';
 import { ProgressBar } from '../components/ProgressBar';
 import { SavingsGoalSummary } from '../components/SavingsGoal';
+import { SavingsHistory } from '../components/SavingsHistory';
 import { TopBar } from '../components/TopBar';
 import { Trends } from '../components/Trends';
 import { netInvested } from '../domain/projection';
@@ -25,7 +27,8 @@ export function Details({ month, setMonth }: { month: MonthKey; setMonth: (m: Mo
   const expenses = useMonthExpenses(month) ?? [];
   const incomes = useMonthIncomes(month) ?? [];
   const budgets = useBudgets(month) ?? [];
-  const history = useExpensesUntil(month, 6);
+  const history = useExpensesUntil(month, 12);
+  const incomeHistory = useIncomesUntil(month, 12);
   const invested = netInvested(useInvestmentOps() ?? [], month);
   const lookup = useCategoryLookup();
 
@@ -91,6 +94,10 @@ export function Details({ month, setMonth }: { month: MonthKey; setMonth: (m: Mo
           )}
           {current && <SavingsGoalSummary income={saving.income} spent={saving.spent} />}
         </section>
+
+        {history && incomeHistory && (
+          <SavingsHistory expenses={history} incomes={incomeHistory} month={month} />
+        )}
 
         {history && <Trends expenses={history} month={month} lookup={lookup} />}
 

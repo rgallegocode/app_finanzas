@@ -77,6 +77,11 @@ describe('App (modo demo)', () => {
     expect(await screen.findByText(/Gastado en/)).toBeTruthy();
     expect(await screen.findByText(/Ingresos 2\.150,00 €/)).toBeTruthy();
     expect(await screen.findByText(/Puedes gastar .* este mes|Te has comido/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Tasa de ahorro' })).toBeTruthy();
+    expect(
+      screen.getByRole('img', { name: /Tasa de ahorro de los últimos 12 meses/ }),
+    ).toBeTruthy();
+    expect(screen.getByText(/^Tu media: /)).toBeTruthy();
   });
 
   it('el cupo de hoy baja lo mismo que gastas hoy', async () => {

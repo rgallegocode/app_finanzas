@@ -85,3 +85,54 @@ export function risingCategories(expenses: Expense[], today: ISODate, limit = 3)
   }
   return rises.sort((a, b) => b.current - b.average - (a.current - a.average)).slice(0, limit);
 }
+
+export interface MonthSavings {
+  month: MonthKey;
+  income: Cents;
+  spent: Cents;
+  saved: Cents;
+  /** Ahorro / ingresos; null si ese mes no hay ingresos apuntados. */
+  rate: number | null;
+}
+
+/** Ingresos, gasto y tasa de ahorro de los últimos `count` meses hasta `month`, del más antiguo al más reciente. */
+export function monthlySavings(
+  expenses: { date: ISODate; amount: Cents }[],
+  incomes: { date: ISODate; amount: Cents }[],
+  month: MonthKey,
+  count = 12,
+): MonthSavings[] {
+  const months = Array.from({ length: count }, (_, i) => addMonths(month, i - count + 1));
+  const spent = new Map(months.map((m) => [m, 0]));
+  const income = new Map(months.map((m) => [m, 0]));
+  for (const e of expenses) {
+    const m = monthOf(e.date);
+    if (spent.has(m)) spent.set(m, spent.get(m)! + e.amount);
+  }
+  for (const i of incomes) {
+    const m = monthOf(i.date);
+    if (income.has(m)) income.set(m, income.get(m)! + i.amount);
+  }
+  return months.map((m) => {
+    const inc = income.get(m)!;
+    const out = spent.get(m)!;
+    return {
+      month: m,
+      income: inc,
+      spent: out,
+      saved: inc - out,
+      rate: inc > 0 ? (inc - out) / inc : null,
+    };
+  });
+}
+
+/**
+ * Tasa de ahorro media de los meses con ingresos (ahorro total / ingresos totales), sin contar
+ * `exclude` (el mes en curso, que aún no ha terminado). null si no hay meses con ingresos.
+ */
+export function averageSavingsRate(months: MonthSavings[], exclude?: MonthKey): number | null {
+  const done = months.filter((m) => m.income > 0 && m.month !== exclude);
+  const income = done.reduce((s, m) => s + m.income, 0);
+  if (income <= 0) return null;
+  return done.reduce((s, m) => s + m.saved, 0) / income;
+}

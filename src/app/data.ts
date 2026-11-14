@@ -75,6 +75,18 @@ export function useAllIncomes(enabled: boolean): Income[] | undefined {
   );
 }
 
+/** Ingresos de los últimos `months` meses hasta el final de `month` (para la tasa de ahorro). */
+export function useIncomesUntil(month: MonthKey, months: number): Income[] | undefined {
+  const db = useDb();
+  return useLiveQuery(async () => {
+    const start = monthRange(addMonths(month, -(months - 1))).start;
+    const { end } = monthRange(month);
+    return (await db.incomes.where('date').between(start, end, true, true).toArray()).filter(
+      (i) => !i.deleted,
+    );
+  }, [db, month, months]);
+}
+
 export function useMonthIncomes(month: MonthKey): Income[] | undefined {
   const db = useDb();
   return useLiveQuery(async () => {

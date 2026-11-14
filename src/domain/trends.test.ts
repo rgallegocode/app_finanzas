@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { monthlyTotals, paceVsPreviousMonth, risingCategories } from './trends';
+import {
+  averageSavingsRate,
+  monthlySavings,
+  monthlyTotals,
+  paceVsPreviousMonth,
+  risingCategories,
+} from './trends';
 import type { Expense } from './types';
 
 let n = 0;
@@ -64,5 +70,38 @@ describe('risingCategories', () => {
     const rises = risingCategories(xs, '2026-11-10');
     expect(rises.map((r) => r.categoryId)).toEqual(['restaurantes']);
     expect(rises[0]).toMatchObject({ current: 9000, average: 4000, change: 1.25 });
+  });
+});
+
+describe('monthlySavings', () => {
+  const inc = (date: string, euros: number) => ({ date, amount: euros * 100 });
+
+  it('tasa de ahorro de cada mes; null si no hubo ingresos', () => {
+    const months = monthlySavings(
+      [exp('2026-09-10', 800), exp('2026-11-03', 1200), exp('2026-10-01', 50)],
+      [inc('2026-09-01', 1000), inc('2026-11-01', 1000), inc('2025-01-01', 9999)],
+      '2026-11',
+      3,
+    );
+    expect(months.map((m) => m.rate)).toEqual([0.2, null, -0.2]);
+    expect(months[1]).toEqual({
+      month: '2026-10',
+      income: 0,
+      spent: 5000,
+      saved: -5000,
+      rate: null,
+    });
+  });
+
+  it('la media pondera por ingresos y puede dejar fuera el mes en curso', () => {
+    const months = monthlySavings(
+      [exp('2026-09-10', 500), exp('2026-10-10', 2700), exp('2026-11-10', 100)],
+      [inc('2026-09-01', 1000), inc('2026-10-01', 3000), inc('2026-11-01', 1000)],
+      '2026-11',
+      3,
+    );
+    expect(averageSavingsRate(months, '2026-11')).toBeCloseTo(800 / 4000);
+    expect(averageSavingsRate(months)).toBeCloseTo(1700 / 5000);
+    expect(averageSavingsRate(months.slice(0, 0))).toBeNull();
   });
 });

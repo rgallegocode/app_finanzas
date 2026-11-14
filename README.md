@@ -24,10 +24,11 @@ Apunta un gasto en menos de 5 segundos, mira en qué se te va el dinero cada mes
 - **Ingresos y ahorro:** apunta tu nómina y ve cuánto ahorras y en qué porcentaje. Lo que inviertes cuenta como ahorro.
 - **Objetivo de ahorro («págate primero»):** un % de tus ingresos o una cantidad fija. Inicio te dice **cuánto puedes gastar este mes** y **cuánto al día** hasta fin de mes, descontando los recurrentes que faltan por cobrar.
 - **Avisos de presupuesto** al guardar un gasto: «Restaurantes: llevas el 90 % del presupuesto y faltan 12 días».
-- **Evolución:** gasto de los últimos 6 meses, comparación con el mes anterior _a estas alturas_ y categorías que más suben frente a tu media.
+- **Tasa de ahorro:** gráfica del % que ahorras cada mes en los últimos 12 meses, con tu media y tu objetivo.
+- **Evolución de gastos:** gasto de los últimos 6 meses, comparación con el mes anterior _a estas alturas_ y categorías que más suben frente a tu media.
 - **Gastos hormiga:** los gastos pequeños y frecuentes proyectados a un año («Cafés: 3,5 veces por semana = 520 € al año»).
 - **Búsqueda** de gastos en todo el historial por nota, categoría o importe.
-- **Inversiones:** fondos indexados, ETF y ETP (por ejemplo, de MyInvestor) con valor actual, ganancia, rentabilidad anual (TIR), peso en la cartera y una proyección a 10 y 20 años. Los precios se actualizan solos.
+- **Inversiones:** fondos indexados, ETF y ETP (por ejemplo, de MyInvestor) con valor actual, ganancia, rentabilidad anual (TIR), peso en la cartera y una proyección hasta 30 años con gráfica, aportación y rentabilidad ajustables. Los precios se actualizan solos.
 - **Funciona sin conexión** y se instala como app en el móvil.
 - **Exporta a CSV** gastos, ingresos e inversiones, y abre tus datos directamente en Google Sheets.
 - Modo claro y oscuro, accesible con teclado y lector de pantalla.
