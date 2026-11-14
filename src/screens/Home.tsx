@@ -53,6 +53,7 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
     budgeted: sumAmounts(budgets ?? []),
     goal: parseGoal(goalText),
     pendingRecurring: pendingRecurring(recurring ?? [], today),
+    todaySpent: sumAmounts(list.filter((e) => e.date === today && !e.recurringId)),
   });
 
   const results = searching ? searchExpenses(all ?? [], query, lookup) : [];
@@ -61,6 +62,9 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
     : groupMovementsByDay(list, incomeList, pages * PAGE_SIZE);
   const shown = Math.min(total, pages * PAGE_SIZE);
   const loaded = expenses !== undefined && incomes !== undefined;
+  // La tarjeta espera a todo lo que usa el cálculo: si no, la cifra salta mientras carga.
+  const summaryReady =
+    loaded && budgets !== undefined && recurring !== undefined && goalText !== undefined;
 
   return (
     <>
@@ -75,12 +79,19 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
       </TopBar>
       <main className="screen" id="main">
         <section className="card summary available" aria-labelledby="can-spend">
-          {s.perDay !== null && s.available !== null ? (
+          {!summaryReady ? null : s.leftToday !== null && s.available !== null ? (
             <>
               <p id="can-spend" className="summary-label">
                 {t('home.today')}
               </p>
-              <p className="summary-total available-total amount">{fmt.money(s.perDay)}</p>
+              <p className="summary-total available-total amount">
+                {fmt.money(Math.max(0, s.leftToday))}
+              </p>
+              {s.leftToday < 0 && (
+                <p className="available-sub status-over">
+                  {t('home.overToday', { amount: fmt.money(-s.leftToday) })}
+                </p>
+              )}
               {s.available >= 0 ? (
                 <p className="available-sub">
                   {s.daysLeft === 1

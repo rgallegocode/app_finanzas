@@ -92,6 +92,7 @@ describe('homeSummary', () => {
     budgeted: 100000,
     goal: null,
     pendingRecurring: 0,
+    todaySpent: 0,
   };
 
   it('con objetivo e ingresos usa el objetivo y descuenta los recurrentes por cobrar', () => {
@@ -123,6 +124,42 @@ describe('homeSummary', () => {
   it('en un mes pasado no hay cifra al día, ni ritmo, ni objetivo', () => {
     const s = homeSummary({ ...base, month: '2026-10', goal: { kind: 'percent', value: 0.2 } });
     expect(s).toMatchObject({ source: 'budget', perDay: null, pace: null, daysLeft: null });
+  });
+
+  it('el cupo de hoy se fija al empezar el día y baja euro a euro', () => {
+    // Presupuesto 1.000 €, gastado 500 € (20 € hoy), 18 días.
+    const s = homeSummary({ ...base, todaySpent: 2000 });
+    expect(s.perDay).toBe(Math.floor((50000 + 2000) / 18));
+    expect(s.leftToday).toBe(Math.floor(52000 / 18) - 2000);
+  });
+
+  it('si hoy te pasas del cupo, leftToday es negativo', () => {
+    const s = homeSummary({ ...base, todaySpent: 5000 });
+    expect(s.leftToday).toBe(Math.floor(55000 / 18) - 5000);
+    expect(s.leftToday).toBeLessThan(0);
+  });
+
+  it('ya pasado del mes antes de hoy: cupo 0 y todo lo de hoy es exceso', () => {
+    const s = homeSummary({ ...base, spent: 110000, todaySpent: 1500 });
+    expect(s.perDay).toBe(0);
+    expect(s.leftToday).toBe(-1500);
+  });
+
+  it('último día: el cupo es todo lo que queda', () => {
+    const s = homeSummary({ ...base, today: '2026-11-30', todaySpent: 1000 });
+    expect(s.daysLeft).toBe(1);
+    expect(s.perDay).toBe(50000 + 1000);
+    expect(s.leftToday).toBe(50000);
+  });
+
+  it('con presupuesto también descuenta los recurrentes por cobrar', () => {
+    const s = homeSummary({ ...base, pendingRecurring: 9000 });
+    expect(s).toMatchObject({ source: 'budget', available: 50000 - 9000 });
+  });
+
+  it('en un mes pasado no se descuentan recurrentes pendientes ni hay cupo', () => {
+    const s = homeSummary({ ...base, month: '2026-10', pendingRecurring: 9000, todaySpent: 2000 });
+    expect(s).toMatchObject({ available: 50000, perDay: null, leftToday: null });
   });
 
   it('sin objetivo ni presupuesto no hay disponible', () => {

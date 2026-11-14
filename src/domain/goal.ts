@@ -88,8 +88,13 @@ export interface HomeSummary {
   available: Cents | null;
   /** De dónde sale `available`: tu objetivo de ahorro o el presupuesto del mes. */
   source: 'goal' | 'budget' | null;
-  /** `available` repartido entre los días que quedan; null fuera del mes en curso. */
+  /**
+   * Cupo del día, fijado al empezar el día: (`available` + gasto variable de hoy) repartido entre
+   * los días que quedan. null fuera del mes en curso.
+   */
   perDay: Cents | null;
+  /** Lo que queda del cupo de hoy (negativo si hoy te has pasado); null fuera del mes en curso. */
+  leftToday: Cents | null;
   /** Días que quedan del mes contando hoy; null fuera del mes en curso. */
   daysLeft: number | null;
   /**
@@ -104,6 +109,7 @@ export interface HomeSummary {
 /**
  * Las cifras de Inicio. «Puedes gastar» usa el objetivo de ahorro si lo tienes (y hay ingresos)
  * en el mes en curso; si no, lo que te queda del presupuesto. Solo se muestra una de las dos.
+ * En el mes en curso ambas descuentan los recurrentes que faltan por cobrar.
  */
 export function homeSummary(input: {
   month: MonthKey;
@@ -115,6 +121,8 @@ export function homeSummary(input: {
   budgeted: Cents;
   goal: SavingsGoal | null;
   pendingRecurring: Cents;
+  /** Gastos de hoy sin contar cobros de recurrentes (no se comen el cupo del día). */
+  todaySpent: Cents;
 }): HomeSummary {
   const current = input.month === monthOf(input.today);
   const balance = input.income > 0 ? input.income - input.spent : null;
@@ -132,11 +140,23 @@ export function homeSummary(input: {
     source = 'budget';
     allowance = input.budgeted;
   }
-  if (!source) return { available: null, source, perDay: null, daysLeft, pace: null, balance };
+  if (!source)
+    return {
+      available: null,
+      source,
+      perDay: null,
+      leftToday: null,
+      daysLeft,
+      pace: null,
+      balance,
+    };
 
-  const available =
-    source === 'goal' ? allowance - input.spent - input.pendingRecurring : allowance - input.spent;
-  const perDay = daysLeft ? Math.max(0, Math.floor(available / daysLeft)) : null;
+  // Los recurrentes que faltan por cobrar ya están comprometidos, con objetivo o con presupuesto.
+  const available = allowance - input.spent - (current ? input.pendingRecurring : 0);
+  const perDay = daysLeft
+    ? Math.max(0, Math.floor((available + input.todaySpent) / daysLeft))
+    : null;
+  const leftToday = perDay === null ? null : perDay - input.todaySpent;
 
   // Ritmo sobre el gasto variable: el reparto lineal no tiene sentido con el alquiler del día 1.
   let pace: Cents | null = null;
@@ -145,5 +165,5 @@ export function homeSummary(input: {
     const expected = Math.round((variableAllowance * d) / days);
     pace = expected - (input.spent - input.recurringSpent);
   }
-  return { available, source, perDay, daysLeft, pace, balance };
+  return { available, source, perDay, leftToday, daysLeft, pace, balance };
 }

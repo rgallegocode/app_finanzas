@@ -52,6 +52,7 @@ export const es = {
   'home.today': 'Hoy puedes gastar',
   'home.untilEnd': '{amount} hasta fin de mes · {days} días',
   'home.untilEndLast': '{amount} hasta fin de mes · último día',
+  'home.overToday': 'Hoy te has pasado {amount}',
   'home.overMonth': 'Te has pasado {amount} este mes',
   'home.paceUnder': '✓ Vas {amount} por debajo de lo previsto',
   'home.paceOver': 'Vas {amount} por encima de lo previsto',

@@ -54,6 +54,10 @@ async function openDemo() {
   return user;
 }
 
+/** «1.234,56 €» → 123456 céntimos. */
+const cents = (text: string) =>
+  Math.round(Number(text.replace(/[^\d,-]/g, '').replace(',', '.')) * 100);
+
 describe('App (modo demo)', () => {
   it('Inicio va al grano y el detalle del mes está en Detalles', async () => {
     const user = await openDemo();
@@ -69,6 +73,23 @@ describe('App (modo demo)', () => {
     expect(await screen.findByText(/Gastado en/)).toBeTruthy();
     expect(await screen.findByText(/Ingresos 2\.150,00 €/)).toBeTruthy();
     expect(await screen.findByText(/Puedes gastar .* este mes|Te has comido/)).toBeTruthy();
+  });
+
+  it('el cupo de hoy baja lo mismo que gastas hoy', async () => {
+    const user = await openDemo();
+    await screen.findByRole('region', { name: 'Hoy puedes gastar' });
+    const total = () =>
+      screen.getByRole('region', { name: 'Hoy puedes gastar' }).querySelector('.available-total')!
+        .textContent!;
+    const before = cents(total());
+    await user.click(screen.getByRole('button', { name: 'Añadir gasto' }));
+    await user.type(await screen.findByLabelText(/Importe/), '1');
+    await user.click(screen.getByRole('button', { name: /Cafés/ }));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByText(/Gasto guardado/);
+    await screen.findByRole('region', { name: 'Hoy puedes gastar' });
+    if (before >= 100) expect(cents(total())).toBe(before - 100);
+    else expect(await screen.findByText(/Hoy te has pasado/)).toBeTruthy();
   });
 
   it('el + abre siempre un gasto; el selector lo cambia a ingreso', async () => {
