@@ -92,6 +92,15 @@ describe('App (modo demo)', () => {
     else expect(await screen.findByText(/Hoy te has pasado/)).toBeTruthy();
   });
 
+  it('un mes pasado muestra su cierre, no lo que puedes gastar', async () => {
+    const user = await openDemo();
+    await user.click(screen.getByRole('button', { name: 'Mes anterior' }));
+    const card = await screen.findByRole('region', { name: /^Cierre de / });
+    expect(screen.queryByText(/puedes gastar/i)).toBeNull();
+    expect(within(card).getByText('Gastado')).toBeTruthy();
+    expect(within(card).getByText(/presupuesto/)).toBeTruthy();
+  });
+
   it('el + abre siempre un gasto; el selector lo cambia a ingreso', async () => {
     const user = await openDemo();
     await user.click(screen.getByRole('button', { name: 'Añadir gasto' }));

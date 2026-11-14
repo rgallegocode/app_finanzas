@@ -167,3 +167,36 @@ export function homeSummary(input: {
   }
   return { available, source, perDay, leftToday, daysLeft, pace, balance };
 }
+
+/** Cierre de un mes ya pasado: lo que gastaste, lo que ahorraste y si cumpliste. */
+export interface MonthClose {
+  spent: Cents;
+  income: Cents;
+  /** Ingresos − gastos; null sin ingresos. */
+  saved: Cents | null;
+  /** Ahorrado / ingresos; null sin ingresos. */
+  rate: number | null;
+  /** Presupuesto − gastado (negativo si te pasaste); null sin presupuesto. */
+  budgetLeft: Cents | null;
+  /** Ahorrado − lo que pedía el objetivo (negativo si no llegaste); null sin objetivo o ingresos. */
+  goalDiff: Cents | null;
+}
+
+/** El objetivo es el actual: la app no guarda qué objetivo tenías cada mes. */
+export function monthClose(input: {
+  income: Cents;
+  spent: Cents;
+  budgeted: Cents;
+  goal: SavingsGoal | null;
+}): MonthClose {
+  const { income, spent, budgeted, goal } = input;
+  const saved = income > 0 ? income - spent : null;
+  return {
+    spent,
+    income,
+    saved,
+    rate: saved !== null ? saved / income : null,
+    budgetLeft: budgeted > 0 ? budgeted - spent : null,
+    goalDiff: goal && saved !== null ? saved - goalAmount(goal, income) : null,
+  };
+}

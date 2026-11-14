@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { goalToText, homeSummary, parseGoal, pendingRecurring, spendingAllowance } from './goal';
+import {
+  goalToText,
+  homeSummary,
+  monthClose,
+  parseGoal,
+  pendingRecurring,
+  spendingAllowance,
+} from './goal';
 import type { Recurring } from './types';
 
 describe('parseGoal', () => {
@@ -165,5 +172,38 @@ describe('homeSummary', () => {
   it('sin objetivo ni presupuesto no hay disponible', () => {
     const s = homeSummary({ ...base, budgeted: 0, income: 0 });
     expect(s).toMatchObject({ available: null, source: null, balance: null, pace: null });
+  });
+});
+
+describe('monthClose', () => {
+  it('ahorro, presupuesto y objetivo', () => {
+    expect(
+      monthClose({
+        income: 200000,
+        spent: 150000,
+        budgeted: 140000,
+        goal: { kind: 'percent', value: 0.2 },
+      }),
+    ).toEqual({
+      spent: 150000,
+      income: 200000,
+      saved: 50000,
+      rate: 0.25,
+      budgetLeft: -10000,
+      goalDiff: 10000,
+    });
+  });
+
+  it('sin ingresos ni presupuesto solo hay gastado', () => {
+    expect(
+      monthClose({ income: 0, spent: 30000, budgeted: 0, goal: { kind: 'amount', value: 50000 } }),
+    ).toEqual({
+      spent: 30000,
+      income: 0,
+      saved: null,
+      rate: null,
+      budgetLeft: null,
+      goalDiff: null,
+    });
   });
 });

@@ -15,11 +15,18 @@ import { CategoryBars } from '../components/CategoryBars';
 import { MonthPicker } from '../components/MonthPicker';
 import { MovementList } from '../components/MovementList';
 import { TopBar } from '../components/TopBar';
-import { homeSummary, parseGoal, pendingRecurring, SAVINGS_GOAL_KEY } from '../domain/goal';
+import {
+  homeSummary,
+  monthClose,
+  parseGoal,
+  pendingRecurring,
+  SAVINGS_GOAL_KEY,
+  type MonthClose,
+} from '../domain/goal';
 import { searchExpenses } from '../domain/search';
 import { groupMovementsByDay, sumAmounts, totalsByCategory } from '../domain/stats';
 import type { MonthKey } from '../domain/types';
-import { todayISO } from '../lib/dates';
+import { monthOf, todayISO } from '../lib/dates';
 
 const PAGE_SIZE = 30;
 
@@ -44,14 +51,18 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   const list = expenses ?? [];
   const incomeList = incomes ?? [];
   const spent = sumAmounts(list);
+  const income = sumAmounts(incomeList);
+  const budgeted = sumAmounts(budgets ?? []);
+  const goal = parseGoal(goalText);
+  const past = month < monthOf(today);
   const s = homeSummary({
     month,
     today,
-    income: sumAmounts(incomeList),
+    income,
     spent,
     recurringSpent: sumAmounts(list.filter((e) => e.recurringId)),
-    budgeted: sumAmounts(budgets ?? []),
-    goal: parseGoal(goalText),
+    budgeted,
+    goal,
     pendingRecurring: pendingRecurring(recurring ?? [], today),
     todaySpent: sumAmounts(list.filter((e) => e.date === today && !e.recurringId)),
   });
@@ -78,79 +89,85 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
         />
       </TopBar>
       <main className="screen" id="main">
-        <section className="card summary available" aria-labelledby="can-spend">
-          {!summaryReady ? null : s.leftToday !== null && s.available !== null ? (
-            <>
-              <p id="can-spend" className="summary-label">
-                {t('home.today')}
-              </p>
-              <p className="summary-total available-total amount">
-                {fmt.money(Math.max(0, s.leftToday))}
-              </p>
-              {s.leftToday < 0 && (
-                <p className="available-sub status-over">
-                  {t('home.overToday', { amount: fmt.money(-s.leftToday) })}
+        {past ? (
+          summaryReady && (
+            <MonthCloseCard month={month} close={monthClose({ income, spent, budgeted, goal })} />
+          )
+        ) : (
+          <section className="card summary available" aria-labelledby="can-spend">
+            {!summaryReady ? null : s.leftToday !== null && s.available !== null ? (
+              <>
+                <p id="can-spend" className="summary-label">
+                  {t('home.today')}
                 </p>
-              )}
-              {s.available >= 0 ? (
-                <p className="available-sub">
-                  {s.daysLeft === 1
-                    ? t('home.untilEndLast', { amount: fmt.money(s.available) })
-                    : t('home.untilEnd', { amount: fmt.money(s.available), days: s.daysLeft! })}
+                <p className="summary-total available-total amount">
+                  {fmt.money(Math.max(0, s.leftToday))}
                 </p>
-              ) : (
-                <p className="available-sub status-over">
-                  {t('home.overMonth', { amount: fmt.money(-s.available) })}
-                </p>
-              )}
-              {s.pace !== null && (
-                <p
-                  className={`pace ${Math.abs(s.pace) < 100 || s.pace > 0 ? 'status-ok' : 'status-over'}`}
-                >
-                  {Math.abs(s.pace) < 100
-                    ? t('home.paceOn')
-                    : s.pace > 0
-                      ? t('home.paceUnder', { amount: fmt.money(s.pace) })
-                      : t('home.paceOver', { amount: fmt.money(-s.pace) })}
-                </p>
-              )}
-            </>
-          ) : (
-            <>
-              <p id="can-spend" className="summary-label">
-                {t('home.canSpend')}
-              </p>
-              {s.available !== null ? (
-                <p
-                  className={`summary-total available-total amount${s.available < 0 ? ' status-over' : ''}`}
-                >
-                  {fmt.money(s.available)}
-                </p>
-              ) : (
-                <p className="summary-remaining muted">
-                  {t('home.noBudget')} ·{' '}
-                  <button
-                    type="button"
-                    className="link-btn"
-                    onClick={() => navigate(ROUTES.budget)}
+                {s.leftToday < 0 && (
+                  <p className="available-sub status-over">
+                    {t('home.overToday', { amount: fmt.money(-s.leftToday) })}
+                  </p>
+                )}
+                {s.available >= 0 ? (
+                  <p className="available-sub">
+                    {s.daysLeft === 1
+                      ? t('home.untilEndLast', { amount: fmt.money(s.available) })
+                      : t('home.untilEnd', { amount: fmt.money(s.available), days: s.daysLeft! })}
+                  </p>
+                ) : (
+                  <p className="available-sub status-over">
+                    {t('home.overMonth', { amount: fmt.money(-s.available) })}
+                  </p>
+                )}
+                {s.pace !== null && (
+                  <p
+                    className={`pace ${Math.abs(s.pace) < 100 || s.pace > 0 ? 'status-ok' : 'status-over'}`}
                   >
-                    {t('home.setBudget')}
-                  </button>
+                    {Math.abs(s.pace) < 100
+                      ? t('home.paceOn')
+                      : s.pace > 0
+                        ? t('home.paceUnder', { amount: fmt.money(s.pace) })
+                        : t('home.paceOver', { amount: fmt.money(-s.pace) })}
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <p id="can-spend" className="summary-label">
+                  {t('home.canSpend')}
                 </p>
-              )}
-            </>
-          )}
-          {s.balance !== null && (
-            <dl className="available-stats">
-              <div className="stat-row">
-                <dt>{t('home.balance')}</dt>
-                <dd className={`amount ${s.balance >= 0 ? 'status-ok' : 'status-over'}`}>
-                  {fmt.money(s.balance)}
-                </dd>
-              </div>
-            </dl>
-          )}
-        </section>
+                {s.available !== null ? (
+                  <p
+                    className={`summary-total available-total amount${s.available < 0 ? ' status-over' : ''}`}
+                  >
+                    {fmt.money(s.available)}
+                  </p>
+                ) : (
+                  <p className="summary-remaining muted">
+                    {t('home.noBudget')} ·{' '}
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => navigate(ROUTES.budget)}
+                    >
+                      {t('home.setBudget')}
+                    </button>
+                  </p>
+                )}
+              </>
+            )}
+            {s.balance !== null && (
+              <dl className="available-stats">
+                <div className="stat-row">
+                  <dt>{t('home.balance')}</dt>
+                  <dd className={`amount ${s.balance >= 0 ? 'status-ok' : 'status-over'}`}>
+                    {fmt.money(s.balance)}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </section>
+        )}
 
         {list.length > 0 && (
           <section className="card" aria-labelledby="by-cat">
@@ -220,5 +237,50 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
         <Plus size={30} aria-hidden />
       </button>
     </>
+  );
+}
+
+/** Tarjeta de un mes ya cerrado: gastado, ingresado, ahorrado y si cumpliste. */
+function MonthCloseCard({ month, close }: { month: MonthKey; close: MonthClose }) {
+  return (
+    <section className="card summary available" aria-labelledby="month-close">
+      <p id="month-close" className="summary-label">
+        {t('home.closeTitle', { month: fmt.month(month) })}
+      </p>
+      <dl className="available-stats">
+        <div className="stat-row">
+          <dt>{t('home.closeSpent')}</dt>
+          <dd className="amount">{fmt.money(close.spent)}</dd>
+        </div>
+        {close.saved !== null && (
+          <>
+            <div className="stat-row">
+              <dt>{t('home.closeIncome')}</dt>
+              <dd className="amount">{fmt.money(close.income)}</dd>
+            </div>
+            <div className="stat-row">
+              <dt>{t('home.closeSaved')}</dt>
+              <dd className={`amount ${close.saved >= 0 ? 'status-ok' : 'status-over'}`}>
+                {fmt.money(close.saved)} · {fmt.percent(close.rate ?? 0)}
+              </dd>
+            </div>
+          </>
+        )}
+      </dl>
+      {close.budgetLeft !== null && (
+        <p className={`available-sub ${close.budgetLeft >= 0 ? 'status-ok' : 'status-over'}`}>
+          {close.budgetLeft >= 0
+            ? t('home.closeBudgetOk', { amount: fmt.money(close.budgetLeft) })
+            : t('home.closeBudgetOver', { amount: fmt.money(-close.budgetLeft) })}
+        </p>
+      )}
+      {close.goalDiff !== null && (
+        <p className={`available-sub ${close.goalDiff >= 0 ? 'status-ok' : 'status-over'}`}>
+          {close.goalDiff >= 0
+            ? t('home.closeGoalOk')
+            : t('home.closeGoalShort', { amount: fmt.money(-close.goalDiff) })}
+        </p>
+      )}
+    </section>
   );
 }
