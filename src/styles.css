@@ -1428,7 +1428,7 @@ a.settings-link:hover {
   line-height: 1.25;
 }
 
-/* ===== Inicio: lo que puedes gastar ===== */
+/* ===== Inicio: lo gastado y lo que puedes gastar ===== */
 .available {
   gap: 4px;
 }
@@ -1456,6 +1456,11 @@ a.settings-link:hover {
 .stat-row dd {
   margin: 0;
   font-size: 1.1rem;
+}
+.today-left {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-top: 4px;
 }
 .available-sub {
   color: var(--text-2);
@@ -1509,6 +1514,62 @@ a.settings-link:hover {
 .cat-bar-chevron {
   color: var(--text-2);
   flex-shrink: 0;
+}
+
+/* ===== Detalles: gráfico circular por categoría ===== */
+.chart-switch {
+  margin: 0 0 16px;
+  border: 0;
+}
+.cat-pie {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cat-pie-chart {
+  position: relative;
+  width: min(220px, 70%);
+  margin: 0 auto;
+}
+.cat-pie-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cat-pie-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.cat-pie-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cat-pie-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cat-pie-row .cat-bar-name {
+  flex: 1;
+  min-width: 0;
+}
+.cat-pie-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.cat-pie-pct {
+  font-size: 0.85rem;
+  color: var(--text-2);
 }
 
 /* ===== Ajustes ===== */

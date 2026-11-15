@@ -65,7 +65,9 @@ const cents = (text: string) =>
 describe('App (modo demo)', () => {
   it('Inicio va al grano y el detalle del mes está en Detalles', async () => {
     const user = await openDemo();
-    expect(await screen.findByText('Hoy puedes gastar')).toBeTruthy();
+    const card = await screen.findByRole('region', { name: 'Gastado este mes' });
+    expect(card.querySelector('.available-total')!.textContent).toMatch(/€/);
+    expect(await screen.findByText(/Hoy puedes gastar|Hoy te has pasado/)).toBeTruthy();
     expect(await screen.findByText(/hasta fin de mes|Te has pasado/)).toBeTruthy();
     expect(await screen.findByText(/lo previsto|a tu ritmo/)).toBeTruthy();
     expect(screen.queryByText('Queda del presupuesto')).toBeNull();
@@ -86,17 +88,17 @@ describe('App (modo demo)', () => {
 
   it('el cupo de hoy baja lo mismo que gastas hoy', async () => {
     const user = await openDemo();
-    await screen.findByRole('region', { name: 'Hoy puedes gastar' });
+    await screen.findByRole('region', { name: 'Gastado este mes' });
     const total = () =>
-      screen.getByRole('region', { name: 'Hoy puedes gastar' }).querySelector('.available-total')!
-        .textContent!;
+      screen.getByRole('region', { name: 'Gastado este mes' }).querySelector('.today-amount')
+        ?.textContent ?? '0';
     const before = cents(total());
     await user.click(screen.getByRole('button', { name: 'Añadir gasto' }));
     await user.type(await screen.findByLabelText(/Importe/), '1');
     await user.click(screen.getByRole('button', { name: /Cafés/ }));
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
     await screen.findByText(/Gasto guardado/);
-    await screen.findByRole('region', { name: 'Hoy puedes gastar' });
+    await screen.findByRole('region', { name: 'Gastado este mes' });
     if (before >= 100) expect(cents(total())).toBe(before - 100);
     else expect(await screen.findByText(/Hoy te has pasado/)).toBeTruthy();
   });
@@ -122,10 +124,10 @@ describe('App (modo demo)', () => {
 
   it('un cobro de recurrente hoy no se come el cupo de hoy', async () => {
     await openDemo();
-    await screen.findByRole('region', { name: 'Hoy puedes gastar' });
+    await screen.findByRole('region', { name: 'Gastado este mes' });
     const total = () =>
-      screen.getByRole('region', { name: 'Hoy puedes gastar' }).querySelector('.available-total')!
-        .textContent!;
+      screen.getByRole('region', { name: 'Gastado este mes' }).querySelector('.today-amount')
+        ?.textContent ?? '0';
     const before = cents(total());
     const db = new FinanzasDB(DB_NAMES.demo, false);
     const today = todayISO();
@@ -150,7 +152,7 @@ describe('App (modo demo)', () => {
 
   it('con objetivo pero sin ingresos ni presupuesto, pide apuntar ingresos', async () => {
     await openDemo();
-    await screen.findByRole('region', { name: 'Hoy puedes gastar' });
+    await screen.findByRole('region', { name: 'Gastado este mes' });
     const db = new FinanzasDB(DB_NAMES.demo, false);
     await db.budgets.clear();
     await db.incomes.clear();
@@ -160,13 +162,26 @@ describe('App (modo demo)', () => {
 
   it('sin presupuesto ni objetivo, Inicio deja fijar el objetivo de ahorro', async () => {
     const user = await openDemo();
-    await screen.findByRole('region', { name: 'Hoy puedes gastar' });
+    await screen.findByRole('region', { name: 'Gastado este mes' });
     const db = new FinanzasDB(DB_NAMES.demo, false);
     await db.budgets.clear();
     await setSetting(db, SAVINGS_GOAL_KEY, null);
     expect(await screen.findByRole('button', { name: 'Crear presupuesto' })).toBeTruthy();
     await user.click(await screen.findByRole('button', { name: 'Fijar objetivo de ahorro' }));
     expect(await screen.findByRole('dialog', { name: 'Objetivo de ahorro mensual' })).toBeTruthy();
+  });
+
+  it('en Detalles el gasto por categoría se puede ver como gráfico circular', async () => {
+    const user = await openDemo();
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    await user.click(within(nav).getByRole('link', { name: 'Detalles' }));
+    const region = await screen.findByRole('region', { name: 'Por categoría' });
+    expect(within(region).queryByRole('img', { name: /Gráfico circular/ })).toBeNull();
+    await user.click(within(region).getByRole('radio', { name: 'Circular' }));
+    expect(within(region).getByRole('img', { name: /Gráfico circular/ })).toBeTruthy();
+    expect(within(region).getAllByRole('listitem').length).toBeGreaterThan(0);
+    await user.click(within(region).getByRole('radio', { name: 'Barras' }));
+    expect(within(region).queryByRole('img', { name: /Gráfico circular/ })).toBeNull();
   });
 
   it('el + abre siempre un gasto; el selector lo cambia a ingreso', async () => {

@@ -33,7 +33,7 @@ import { monthOf, todayISO } from '../lib/dates';
 const PAGE_SIZE = 30;
 
 /**
- * Inicio: lo que puedes gastar, el dinero del mes, el reparto por categoría y todos los
+ * Inicio: lo gastado en el mes (la cifra grande), lo que aún puedes gastar, el dinero del mes, el reparto por categoría y todos los
  * movimientos por días (paginados). Las cifras de detalle viven en la pestaña Detalles.
  */
 export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: MonthKey) => void }) {
@@ -100,17 +100,24 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
             <MonthCloseCard month={month} close={monthClose({ income, spent, budgeted, goal })} />
           )
         ) : (
-          <section className="card summary available" aria-labelledby="can-spend">
+          <section className="card summary available" aria-labelledby="month-spent">
+            {summaryReady && (
+              <>
+                <p id="month-spent" className="summary-label">
+                  {t('home.spentMonth')}
+                </p>
+                <p className="summary-total available-total amount">{fmt.money(spent)}</p>
+              </>
+            )}
             {!summaryReady ? null : s.leftToday !== null && s.available !== null ? (
               <>
-                <p id="can-spend" className="summary-label">
-                  {t('home.today')}
-                </p>
-                <p className="summary-total available-total amount">
-                  {fmt.money(Math.max(0, s.leftToday))}
-                </p>
-                {s.leftToday < 0 && (
-                  <p className="available-sub status-over">
+                {s.leftToday >= 0 ? (
+                  <p className="today-left">
+                    {t('home.today')}{' '}
+                    <span className="amount today-amount">{fmt.money(s.leftToday)}</span>
+                  </p>
+                ) : (
+                  <p className="today-left status-over">
                     {t('home.overToday', { amount: fmt.money(-s.leftToday) })}
                   </p>
                 )}
@@ -137,46 +144,31 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
                   </p>
                 )}
               </>
+            ) : s.available !== null ? (
+              <p className={`today-left${s.available < 0 ? ' status-over' : ''}`}>
+                {s.available >= 0
+                  ? t('goal.canSpend', { amount: fmt.money(s.available) })
+                  : t('home.overMonth', { amount: fmt.money(-s.available) })}
+              </p>
             ) : (
-              <>
-                <p id="can-spend" className="summary-label">
-                  {t('home.canSpend')}
-                </p>
-                {s.available !== null ? (
-                  <p
-                    className={`summary-total available-total amount${s.available < 0 ? ' status-over' : ''}`}
-                  >
-                    {fmt.money(s.available)}
-                  </p>
-                ) : (
-                  <p className="summary-remaining muted">
-                    {goal && s.daysLeft !== null && income === 0
-                      ? t('goal.needIncome')
-                      : t('home.noBudget')}{' '}
+              <p className="summary-remaining muted">
+                {goal && s.daysLeft !== null && income === 0
+                  ? t('goal.needIncome')
+                  : t('home.noBudget')}{' '}
+                ·{' '}
+                <button type="button" className="link-btn" onClick={() => navigate(ROUTES.budget)}>
+                  {t('home.setBudget')}
+                </button>
+                {!goal && s.daysLeft !== null && (
+                  <>
+                    {' '}
                     ·{' '}
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={() => navigate(ROUTES.budget)}
-                    >
-                      {t('home.setBudget')}
+                    <button type="button" className="link-btn" onClick={() => setGoalOpen(true)}>
+                      {t('goal.set')}
                     </button>
-                    {!goal && s.daysLeft !== null && (
-                      <>
-                        {' '}
-                        ·{' '}
-                        <button
-                          type="button"
-                          className="link-btn"
-                          onClick={() => setGoalOpen(true)}
-                        >
-                          {t('goal.set')}
-                        </button>
-                      </>
-                    )}
-                  </p>
+                  </>
                 )}
-              </>
+              </p>
             )}
             {s.balance !== null && (
               <dl className="available-stats">
