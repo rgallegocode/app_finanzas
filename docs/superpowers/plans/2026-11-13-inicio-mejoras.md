@@ -31,12 +31,14 @@
 ### Task 1: Cupo del día y presupuesto con recurrentes pendientes (puntos 1 y 3)
 
 **Files:**
+
 - Modify: `src/domain/goal.ts` (`homeSummary`, `HomeSummary`)
 - Modify: `src/screens/Home.tsx` (tarjeta superior)
 - Modify: `src/i18n/es.ts`
 - Test: `src/domain/goal.test.ts`, `src/App.test.tsx`
 
 **Interfaces:**
+
 - Produces: `homeSummary(input)` acepta además `todaySpent: Cents` (gastos de hoy **sin** `recurringId`). `HomeSummary` añade `leftToday: Cents | null` (null fuera del mes en curso o sin `source`). `perDay` pasa a ser el cupo fijado al empezar el día.
 
 - [ ] **Step 1: Tests en `goal.test.ts` (`describe('homeSummary')`, `base` gana `todaySpent: 0`)**
@@ -125,23 +127,31 @@ Completar el parseo con un helper local `cents(text: string): number` dentro del
 ### Task 2: Cierre de meses pasados (punto 2)
 
 **Files:**
+
 - Modify: `src/domain/goal.ts` (nueva `monthClose`)
 - Modify: `src/screens/Home.tsx`
 - Modify: `src/i18n/es.ts`
 - Test: `src/domain/goal.test.ts`, `src/App.test.tsx`
 
 **Interfaces:**
+
 - Produces:
+
 ```ts
 export interface MonthClose {
   spent: Cents;
   income: Cents;
-  saved: Cents | null;      // income − spent; null sin ingresos
-  rate: number | null;      // saved / income; null sin ingresos
+  saved: Cents | null; // income − spent; null sin ingresos
+  rate: number | null; // saved / income; null sin ingresos
   budgetLeft: Cents | null; // budgeted − spent; null sin presupuesto
-  goalDiff: Cents | null;   // saved − goalAmount(goal, income); null sin objetivo o sin ingresos
+  goalDiff: Cents | null; // saved − goalAmount(goal, income); null sin objetivo o sin ingresos
 }
-export function monthClose(input: { income: Cents; spent: Cents; budgeted: Cents; goal: SavingsGoal | null }): MonthClose;
+export function monthClose(input: {
+  income: Cents;
+  spent: Cents;
+  budgeted: Cents;
+  goal: SavingsGoal | null;
+}): MonthClose;
 ```
 
 - [ ] **Step 1: Tests**
@@ -149,12 +159,33 @@ export function monthClose(input: { income: Cents; spent: Cents; budgeted: Cents
 ```ts
 describe('monthClose', () => {
   it('ahorro, presupuesto y objetivo', () => {
-    expect(monthClose({ income: 200000, spent: 150000, budgeted: 140000, goal: { kind: 'percent', value: 0.2 } }))
-      .toEqual({ spent: 150000, income: 200000, saved: 50000, rate: 0.25, budgetLeft: -10000, goalDiff: 10000 });
+    expect(
+      monthClose({
+        income: 200000,
+        spent: 150000,
+        budgeted: 140000,
+        goal: { kind: 'percent', value: 0.2 },
+      }),
+    ).toEqual({
+      spent: 150000,
+      income: 200000,
+      saved: 50000,
+      rate: 0.25,
+      budgetLeft: -10000,
+      goalDiff: 10000,
+    });
   });
   it('sin ingresos ni presupuesto solo hay gastado', () => {
-    expect(monthClose({ income: 0, spent: 30000, budgeted: 0, goal: { kind: 'amount', value: 50000 } }))
-      .toEqual({ spent: 30000, income: 0, saved: null, rate: null, budgetLeft: null, goalDiff: null });
+    expect(
+      monthClose({ income: 0, spent: 30000, budgeted: 0, goal: { kind: 'amount', value: 50000 } }),
+    ).toEqual({
+      spent: 30000,
+      income: 0,
+      saved: null,
+      rate: null,
+      budgetLeft: null,
+      goalDiff: null,
+    });
   });
 });
 ```
@@ -168,6 +199,7 @@ describe('monthClose', () => {
   - Si `budgetLeft !== null`: línea `closeBudgetOk` (status-ok) o `closeBudgetOver` (status-over).
   - Si `goalDiff !== null`: `closeGoalOk` o `closeGoalShort`.
   - Textos:
+
 ```ts
 'home.closeTitle': 'Cierre de {month}',
 'home.closeSpent': 'Gastado',
@@ -199,12 +231,14 @@ it('un mes pasado muestra su cierre, no lo que puedes gastar', async () => {
 ### Task 3: «Por categoría» con 4 filas y «Ver todas» (punto 4)
 
 **Files:**
+
 - Modify: `src/components/CategoryBars.tsx`
 - Modify: `src/screens/Home.tsx`
 - Modify: `src/i18n/es.ts`
 - Test: `src/App.test.tsx`
 
 **Interfaces:**
+
 - Produces: `CategoryBars` acepta `limit?: number`. Sin `limit`, igual que hoy (Detalles no cambia). Con `limit` y más filas que el límite, muestra las `limit` mayores y un botón `btn btn-secondary full` con `aria-expanded`. Estado con `useHistoryState('catsExpanded', false)` (de `src/app/router.ts`), llamado siempre.
 
 - [ ] **Step 1: Test de interfaz** (la demo tiene más de 4 categorías con gasto; si no, el test lo comprueba antes)
@@ -232,6 +266,7 @@ it('Inicio enseña 4 categorías y se puede desplegar el resto', async () => {
 ### Task 4: La búsqueda también encuentra ingresos (punto 5a)
 
 **Files:**
+
 - Modify: `src/domain/search.ts`
 - Modify: `src/app/data.ts`
 - Modify: `src/screens/Home.tsx`
@@ -239,6 +274,7 @@ it('Inicio enseña 4 categorías y se puede desplegar el resto', async () => {
 - Test: `src/domain/search.test.ts`, `src/App.test.tsx`
 
 **Interfaces:**
+
 - Produces: `searchIncomes(incomes: Income[], query: string, limit = 200): Income[]` (nota o importe exacto, mismas reglas que `searchExpenses`, sin categoría; mismo orden). `useAllIncomes(enabled: boolean): Income[] | undefined` en `data.ts`, igual que `useAllExpenses`.
 
 - [ ] **Step 1: Tests en `search.test.ts`**
@@ -246,7 +282,15 @@ it('Inicio enseña 4 categorías y se puede desplegar el resto', async () => {
 ```ts
 describe('searchIncomes', () => {
   const inc = (date: string, cents: number, note: string) =>
-    ({ id: note, date, amount: cents, note, createdAt: `${date}T10:00:00.000Z`, updatedAt: '', deleted: false }) as Income;
+    ({
+      id: note,
+      date,
+      amount: cents,
+      note,
+      createdAt: `${date}T10:00:00.000Z`,
+      updatedAt: '',
+      deleted: false,
+    }) as Income;
   const xs = [inc('2026-10-28', 215000, 'Nómina octubre'), inc('2026-11-03', 4500, 'Bizum cena')];
   it('busca en la nota sin tildes', () =>
     expect(searchIncomes(xs, 'nomina').map((i) => i.note)).toEqual(['Nómina octubre']));
@@ -255,7 +299,7 @@ describe('searchIncomes', () => {
 });
 ```
 
-- [ ] **Step 2: Run** → FAIL. 
+- [ ] **Step 2: Run** → FAIL.
 - [ ] **Step 3: Implementar** extrayendo de `searchExpenses` un helper privado compartido para normalizar la consulta (palabras + importe), sin duplicar lógica.
 - [ ] **Step 4: Run** → PASS.
 - [ ] **Step 5: Home** — buscando, `groupMovementsByDay(results, incomeResults)`; el contador usa la suma de ambos. Textos: `'search.label': 'Buscar movimientos'`, `'search.empty': 'Ningún movimiento coincide con «{query}».'`, placeholder `'Buscar en todos los meses: nota, categoría o importe'` (igual).
@@ -268,11 +312,13 @@ describe('searchIncomes', () => {
 ### Task 5: «Fijar objetivo de ahorro» desde Inicio (punto 5b)
 
 **Files:**
+
 - Modify: `src/components/SavingsGoal.tsx`
 - Modify: `src/screens/Home.tsx`
 - Test: `src/App.test.tsx`
 
 **Interfaces:**
+
 - Produces: `export function GoalSheet({ open, onClose }: { open: boolean; onClose: () => void })` en `SavingsGoal.tsx`: `Sheet` + `GoalForm` con `initial = parseGoal(useSetting(SAVINGS_GOAL_KEY))`. `SavingsGoalSummary` pasa a usarlo.
 
 - [ ] **Step 1: Test de interfaz** — la demo (`src/data/demo.ts`) siembra presupuesto del mes actual y objetivo. Tras `openDemo()`, vaciar ambos directamente en la base de la demo: `const db = new FinanzasDB(DB_NAMES.demo, false); await db.budgets.clear(); await db.settings.delete(SAVINGS_GOAL_KEY);` (comprobar nombres de tabla en `src/data/db.ts`; si `delete` deja el ajuste vivo para la UI, usar `setSetting(db, SAVINGS_GOAL_KEY, null)` de `src/data/repo.ts`). Entonces: aparecen los botones `Crear presupuesto` y `Fijar objetivo de ahorro`; pulsar el segundo abre el diálogo `Objetivo de ahorro mensual`.
