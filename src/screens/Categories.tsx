@@ -8,6 +8,7 @@ import { CATEGORY_ICON_KEYS } from '../components/categoryIcons';
 import { CategoryIcon, CategorySvg } from '../components/CategoryIcon';
 import { Sheet } from '../components/Sheet';
 import { TopBar } from '../components/TopBar';
+import { catVar } from '../components/categoryColor';
 import { CATEGORY_COLORS } from '../data/defaults';
 import { deleteCategory, moveCategory, saveCategory } from '../data/repo';
 import type { Category } from '../domain/types';
@@ -97,7 +98,7 @@ function CategoryForm({
   const db = useDb();
   const [name, setName] = useState(initial?.name ?? '');
   const [icon, setIcon] = useState(initial?.icon ?? 'shopping-bag');
-  const [color, setColor] = useState(initial?.color ?? CATEGORY_COLORS[10]!);
+  const [color, setColor] = useState(initial?.color ?? CATEGORY_COLORS[0]!);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (e: FormEvent) => {
@@ -120,11 +121,7 @@ function CategoryForm({
         <legend>{t('settings.categoryColor')}</legend>
         <div className="swatches">
           {CATEGORY_COLORS.map((c, i) => (
-            <label
-              key={c}
-              className={`swatch${c === color ? ' selected' : ''}`}
-              style={{ background: c }}
-            >
+            <label key={c} className={`swatch${c === color ? ' selected' : ''}`} style={catVar(c)}>
               <input
                 type="radio"
                 name="color"
@@ -145,7 +142,7 @@ function CategoryForm({
               <label
                 key={key}
                 className={`icon-option${key === icon ? ' selected' : ''}`}
-                style={key === icon ? { background: color } : undefined}
+                style={key === icon ? catVar(color) : undefined}
               >
                 <input
                   type="radio"

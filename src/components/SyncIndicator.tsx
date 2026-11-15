@@ -37,7 +37,8 @@ export function SyncIndicator() {
   } else if (state.pending > 0 || state.status === 'syncing') {
     Icon = state.status === 'syncing' ? RefreshCw : CloudUpload;
     label = state.pending > 0 ? t('sync.pending', { n: state.pending }) : t('sync.syncing');
-    cls = 'muted';
+    // Cambios pendientes: aviso en terracota; sincronizando sin pendientes: discreto.
+    cls = state.pending > 0 ? 'warn' : 'muted';
   } else if (state.status === 'idle') {
     label = t('sync.syncing');
     cls = 'muted';

@@ -1,3 +1,4 @@
+import { categoryColor } from './categoryColor';
 import { fmt, t } from '../app/config';
 import type { Category, Cents } from '../domain/types';
 import { ChevronRight } from 'lucide-react';
@@ -45,7 +46,10 @@ export function CategoryBars({
                 <div className="cat-bar-track" aria-hidden>
                   <div
                     className="cat-bar-fill"
-                    style={{ width: `${(amount / max) * 100}%`, background: c.color }}
+                    style={{
+                      width: `${(amount / max) * 100}%`,
+                      background: categoryColor(c.color),
+                    }}
                   />
                 </div>
                 <span className="sr-only">

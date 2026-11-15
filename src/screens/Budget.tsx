@@ -1,3 +1,4 @@
+import { catVar } from '../components/categoryColor';
 import { Copy } from 'lucide-react';
 import { fmt, t } from '../app/config';
 import { useBudgets, useCategories, useMonthExpenses } from '../app/data';
@@ -74,7 +75,7 @@ export function Budget({ month, setMonth }: { month: MonthKey; setMonth: (m: Mon
           {lines.map((l) => {
             const pct = l.ratio !== null ? fmt.percent(l.ratio) : null;
             return (
-              <li key={l.category.id} className="card budget-item">
+              <li key={l.category.id} className="card budget-item" style={catVar(l.category.color)}>
                 <div className="budget-head">
                   <CategoryIcon category={l.category} size={36} />
                   <span className="budget-name">{l.category.name}</span>

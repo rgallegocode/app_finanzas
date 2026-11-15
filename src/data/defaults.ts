@@ -97,20 +97,20 @@ export const DEFAULT_CATEGORIES: Category[] = [
   },
 ];
 
-/** Paleta para categorías nuevas. */
+/**
+ * Paleta «Libreta de cuentas» para categorías e inversiones nuevas: ocre, salvia, teja, ciruela,
+ * pizarra, oliva, arcilla y petróleo. Se guarda el valor claro; al pintar se usa su token CSS
+ * (--cat-1…8), que cambia en modo oscuro (ver components/categoryColor.ts).
+ */
 export const CATEGORY_COLORS = [
-  '#16a34a',
-  '#2563eb',
-  '#a16207',
-  '#ea580c',
-  '#db2777',
-  '#7c3aed',
-  '#0891b2',
-  '#4d7c0f',
-  '#dc2626',
-  '#64748b',
-  '#0d9488',
-  '#9333ea',
+  '#8a6532',
+  '#4f6b4a',
+  '#9a4a32',
+  '#6e4560',
+  '#46607a',
+  '#6b6a2e',
+  '#8a5a4a',
+  '#2f6670',
 ];
 
 export const UNKNOWN_CATEGORY: Category = {

@@ -1,3 +1,4 @@
+import { categoryColor } from '../components/categoryColor';
 import { Check, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { currencySymbol, fmt, settings, t } from '../app/config';
@@ -205,7 +206,7 @@ export function ExpenseForm({ id, kind: initialKind }: { id: string | null; kind
                     key={c.id}
                     type="button"
                     className={`chip${selected ? ' selected' : ''}`}
-                    style={selected ? { borderColor: c.color } : undefined}
+                    style={selected ? { borderColor: categoryColor(c.color) } : undefined}
                     aria-pressed={selected}
                     onClick={() => {
                       setCategoryId(c.id);

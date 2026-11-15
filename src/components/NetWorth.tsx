@@ -19,8 +19,7 @@ import { todayISO } from '../lib/dates';
 import { centsToInput, parseAmount } from '../lib/money';
 import { Sheet } from './Sheet';
 
-const gainClass = (cents: number) =>
-  cents === 0 ? 'muted' : cents > 0 ? 'status-ok' : 'status-over';
+const gainClass = (cents: number) => (cents === 0 ? 'muted' : 'status-ok');
 
 /**
  * «Tu dinero»: lo que tienes en cuentas (el saldo que indicaste más lo apuntado desde entonces)

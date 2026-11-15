@@ -1,3 +1,4 @@
+import { catVar } from '../components/categoryColor';
 import { fmt, t } from '../app/config';
 import { useBudgets, useCategoryLookup, useMonthExpenses } from '../app/data';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -33,7 +34,7 @@ export function CategoryExpenses({
       <TopBar title={category.name} showBack />
       <main className="screen" id="main">
         <MonthPicker month={month} onChange={setMonth} />
-        <section className="card summary" aria-label={category.name}>
+        <section className="card summary" aria-label={category.name} style={catVar(category.color)}>
           <div className="totals-row">
             <div>
               <p className="summary-label">{t('budget.spent')}</p>

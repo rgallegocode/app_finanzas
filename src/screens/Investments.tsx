@@ -1,3 +1,4 @@
+import { catVar } from '../components/categoryColor';
 import { Pencil, Plus, Trash2, TrendingUp } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type PointerEvent } from 'react';
 import { currencySymbol, fmt, settings, t } from '../app/config';
@@ -28,12 +29,11 @@ import { todayISO } from '../lib/dates';
 import { centsToInput, parseAmount, parseUnits, unitsToInput } from '../lib/money';
 import type { PricesFile } from '../lib/prices';
 
-const gainClass = (cents: number | null) =>
-  cents === null || cents === 0 ? 'muted' : cents > 0 ? 'status-ok' : 'status-over';
+const gainClass = (cents: number | null) => (cents === null || cents === 0 ? 'muted' : 'status-ok');
 
 function HoldingIcon({ color, size = 40 }: { color: string; size?: number }) {
   return (
-    <span className="cat-icon" style={{ background: color, width: size, height: size }} aria-hidden>
+    <span className="cat-icon" style={catVar(color, { width: size, height: size })} aria-hidden>
       <TrendingUp size={Math.round(size * 0.5)} strokeWidth={2.2} />
     </span>
   );
@@ -664,7 +664,7 @@ export function HoldingDetail({ id }: { id: string }) {
                       {o.note ? ` · ${o.note}` : ''}
                     </span>
                   </span>
-                  <span className={`amount ${o.type === 'sell' ? 'status-over' : ''}`}>
+                  <span className="amount">
                     {o.type === 'sell' ? '−' : ''}
                     {fmt.money(o.amount)}
                   </span>

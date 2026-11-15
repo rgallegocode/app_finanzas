@@ -1,3 +1,4 @@
+import { categoryColor } from './categoryColor';
 import { ChevronRight } from 'lucide-react';
 import { fmt, t } from '../app/config';
 import type { Category, Cents } from '../domain/types';
@@ -30,7 +31,7 @@ export function CategoryPie({
     id,
     len: lens[i]!,
     start: lens.slice(0, i).reduce((a, b) => a + b, 0),
-    color: lookup(id).color,
+    color: categoryColor(lookup(id).color),
   }));
   const gap = rows.length > 1 ? GAP : 0;
 
@@ -67,7 +68,11 @@ export function CategoryPie({
           const c = lookup(id);
           const content = (
             <>
-              <span className="cat-pie-dot" style={{ background: c.color }} aria-hidden />
+              <span
+                className="cat-pie-dot"
+                style={{ background: categoryColor(c.color) }}
+                aria-hidden
+              />
               <span className="cat-bar-name">{c.name}</span>
               <span className="cat-pie-pct">{fmt.percent(amount / total)}</span>
               <span className="amount">{fmt.money(amount)}</span>
