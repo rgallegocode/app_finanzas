@@ -4,7 +4,7 @@ import { useSyncState } from '../app/data';
 import { useSession } from '../app/session';
 import { useToast } from '../app/toast';
 
-/** Estado discreto: sincronizado / pendiente (n) / sin conexión / volver a conectar. */
+/** Estado discreto como icono de nube; al pulsarlo se explica el estado y se reintenta. */
 export function SyncIndicator() {
   const { engine, reconnect } = useSession();
   const state = useSyncState(engine);
@@ -46,13 +46,15 @@ export function SyncIndicator() {
   return (
     <button
       type="button"
-      className={`sync-pill sync-${cls}`}
+      className={`icon-btn sync-${cls}`}
       title={state.error ?? label}
-      onClick={() => void engine.sync()}
+      onClick={() => {
+        toast(state.error ? `${label}: ${state.error}` : label);
+        void engine.sync();
+      }}
       aria-label={`${label}. ${t('sync.retry')}`}
     >
-      <Icon size={16} aria-hidden className={state.status === 'syncing' ? 'spin' : undefined} />
-      <span>{label}</span>
+      <Icon size={20} aria-hidden className={state.status === 'syncing' ? 'spin' : undefined} />
     </button>
   );
 }

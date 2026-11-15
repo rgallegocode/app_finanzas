@@ -188,7 +188,7 @@ export const es = {
   'budget.spent': 'Gastado',
   'budget.remaining': 'Quedan {amount}',
   'budget.over': 'Te pasas {amount}',
-  'budget.none': 'Sin presupuesto',
+  'budget.none': 'Fijar',
   'budget.amountFor': 'Presupuesto de {category}',
   'budget.copyPrevious': 'Copiar presupuesto del mes anterior',
   'budget.copyConfirm': 'Esto sustituirá el presupuesto de {month}. ¿Continuar?',

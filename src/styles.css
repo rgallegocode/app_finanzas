@@ -196,6 +196,11 @@ p {
   min-width: 11ch;
   text-align: center;
   text-transform: capitalize;
+  white-space: nowrap;
+}
+/* Con la nube de sincronización hay dos botones a la derecha: no compensamos solo uno. */
+.topbar-center:has(+ .topbar-actions > :nth-child(2)) {
+  padding-left: 0;
 }
 
 /* ===== Buttons ===== */
@@ -924,7 +929,9 @@ a.settings-link:hover {
 }
 .tab {
   flex: 1;
+  min-width: 0;
   max-width: 140px;
+  padding: 0 2px;
   height: var(--nav-h);
   display: flex;
   flex-direction: column;
@@ -940,19 +947,26 @@ a.settings-link:hover {
   color: var(--primary);
 }
 
-/* ===== Sync pill ===== */
-.sync-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 0.78rem;
-  font-weight: 600;
+/* Móviles estrechos: que las etiquetas de la barra no se peguen y las filas ganen ancho. */
+@media (max-width: 380px) {
+  .tab {
+    font-size: 0.68rem;
+  }
+  .month-label {
+    font-size: 1.05rem;
+  }
+  .recurring-main {
+    gap: 10px;
+    padding: 8px 6px;
+  }
 }
+@media (max-width: 340px) {
+  .tab {
+    font-size: 0.6rem;
+  }
+}
+
+/* ===== Sync indicator ===== */
 .sync-ok {
   color: var(--ok);
 }
@@ -968,11 +982,6 @@ a.settings-link:hover {
 @keyframes spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@media (max-width: 380px) {
-  .sync-pill span {
-    display: none;
   }
 }
 

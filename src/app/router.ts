@@ -176,5 +176,6 @@ export const ROUTES = {
   investments: '/inversiones',
   holding: (id: string) => `/inversiones/${id}`,
   settings: '/ajustes',
+  categories: '/ajustes/categorias',
   privacy: '/privacidad',
 } as const;

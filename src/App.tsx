@@ -5,6 +5,7 @@ import { useSession } from './app/session';
 import { BottomNav } from './components/BottomNav';
 import { currentMonth } from './lib/dates';
 import { Budget } from './screens/Budget';
+import { Categories } from './screens/Categories';
 import { CategoryExpenses } from './screens/CategoryExpenses';
 import { Details } from './screens/Details';
 import { ExpenseForm } from './screens/ExpenseForm';
@@ -56,6 +57,9 @@ export function App() {
     nav = false;
   } else if (path === ROUTES.settings) {
     screen = <Settings />;
+    nav = false;
+  } else if (path === ROUTES.categories) {
+    screen = <Categories />;
     nav = false;
   } else screen = <Home month={month} setMonth={setMonth} />;
 
