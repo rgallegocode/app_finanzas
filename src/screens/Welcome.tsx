@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { REPO_URL, t } from '../app/config';
 import { href, navigate, ROUTES } from '../app/router';
 import { useSession } from '../app/session';
-import { isGoogleConfigured } from '../sync/auth';
+import { isGoogleConfigured, preloadGis } from '../sync/auth';
 
 export function Welcome() {
   const { signIn, startDemo } = useSession();
@@ -37,6 +37,10 @@ export function Welcome() {
           type="button"
           className="btn btn-primary full"
           disabled={busy}
+          // Se carga al acercarse al botón (no al abrir la app) para que el popup salga del mismo clic.
+          onPointerEnter={preloadGis}
+          onPointerDown={preloadGis}
+          onFocus={preloadGis}
           onClick={() => {
             if (!configured) return setError(t('sync.notConfigured'));
             setBusy(true);

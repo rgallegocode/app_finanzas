@@ -88,9 +88,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
   );
 
+  // El script de Google solo se carga con sesión de Google: la demo no se conecta a Google.
   useEffect(() => {
-    auth.preloadGis();
-  }, []);
+    if (mode === 'account') auth.preloadGis();
+  }, [mode]);
 
   // Al abrir: datos locales al instante, cobros recurrentes pendientes y sincronización en segundo plano.
   useEffect(() => {
