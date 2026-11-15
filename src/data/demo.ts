@@ -2,6 +2,7 @@ import { budgetId } from '../domain/budget';
 import { SAVINGS_GOAL_KEY } from '../domain/goal';
 import { generateDueExpenses } from '../domain/recurring';
 import { UNIT_SCALE } from '../domain/investments';
+import { CASH_BALANCE_KEY, cashAnchorToText } from '../domain/networth';
 import type { Budget, Expense, Holding, Income, InvestmentOp, Recurring } from '../domain/types';
 import { BASELINE_TIMESTAMP } from '../domain/types';
 import { addDays, addMonths, currentMonth, todayISO } from '../lib/dates';
@@ -217,6 +218,7 @@ export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> 
       while (rand() < chance) {
         const amount = Math.round(((min + rand() * (max - min)) * 100) / 5) * 5;
         const hour = 8 + Math.floor(rand() * 13);
+        const createdAt = `${date}T${String(hour).padStart(2, '0')}:00:00.000Z`;
         expenses.push({
           id: crypto.randomUUID(),
           date,
@@ -224,7 +226,8 @@ export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> 
           categoryId,
           note: notes[Math.floor(rand() * notes.length)] ?? '',
           recurringId: '',
-          createdAt: `${date}T${String(hour).padStart(2, '0')}:00:00.000Z`,
+          // Nunca en el futuro: lo de hoy ya está apuntado cuando abres la demo.
+          createdAt: createdAt < now.toISOString() ? createdAt : now.toISOString(),
           updatedAt: BASELINE_TIMESTAMP,
           deleted: false,
         });
@@ -275,6 +278,17 @@ export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> 
     await db.settings.put({
       id: SAVINGS_GOAL_KEY,
       value: '20%',
+      updatedAt: BASELINE_TIMESTAMP,
+      deleted: false,
+    });
+    // Saldo de cuentas inventado a principios de mes: desde ahí se suman y restan los apuntes.
+    await db.settings.put({
+      id: CASH_BALANCE_KEY,
+      value: cashAnchorToText({
+        amount: 486000,
+        date: `${month}-01`,
+        at: `${month}-01T00:00:00.000Z`,
+      }),
       updatedAt: BASELINE_TIMESTAMP,
       deleted: false,
     });

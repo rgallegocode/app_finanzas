@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { UNKNOWN_CATEGORY } from '../data/defaults';
 import type {
   Budget,
@@ -8,10 +8,12 @@ import type {
   Holding,
   Income,
   InvestmentOp,
+  ISODate,
   MonthKey,
   Recurring,
 } from '../domain/types';
 import { PRICES_META_KEY } from '../data/prices';
+import { position, type Position } from '../domain/investments';
 import type { PricesFile } from '../lib/prices';
 import { addDays, addMonths, monthRange, todayISO } from '../lib/dates';
 import type { SyncEngine, SyncState } from '../sync/engine';
@@ -152,6 +154,45 @@ export function usePrices(): PricesFile | null | undefined {
     async () => ((await db.meta.get(PRICES_META_KEY))?.value as PricesFile | undefined) ?? null,
     [db],
   );
+}
+
+/** Posiciones calculadas con las operaciones y los últimos precios. */
+export function usePortfolio(): {
+  holdings: Holding[] | undefined;
+  ops: InvestmentOp[] | undefined;
+  prices: PricesFile | null | undefined;
+  positions: Position[];
+} {
+  const holdings = useHoldings();
+  const ops = useInvestmentOps();
+  const prices = usePrices();
+  const positions = useMemo(() => {
+    const byHolding = new Map<string, InvestmentOp[]>();
+    for (const o of ops ?? [])
+      byHolding.set(o.holdingId, [...(byHolding.get(o.holdingId) ?? []), o]);
+    return (holdings ?? []).map((h) =>
+      position(h, byHolding.get(h.id) ?? [], prices?.quotes[h.isin]),
+    );
+  }, [holdings, ops, prices]);
+  return { holdings, ops, prices, positions };
+}
+
+/** Gastos e ingresos desde `from` (incluido), para el saldo de cuentas. Sin fecha, nada. */
+export function useMovementsSince(
+  from: ISODate | null,
+): { expenses: Expense[]; incomes: Income[] } | undefined {
+  const db = useDb();
+  return useLiveQuery(async () => {
+    if (!from) return { expenses: [], incomes: [] };
+    const [expenses, incomes] = await Promise.all([
+      db.expenses.where('date').aboveOrEqual(from).toArray(),
+      db.incomes.where('date').aboveOrEqual(from).toArray(),
+    ]);
+    return {
+      expenses: expenses.filter((e) => !e.deleted),
+      incomes: incomes.filter((i) => !i.deleted),
+    };
+  }, [db, from]);
 }
 
 /** Valor de un ajuste sincronizado ('' mientras carga o si no existe). */

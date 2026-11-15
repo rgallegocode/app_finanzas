@@ -14,6 +14,7 @@ import { AntHabits } from '../components/AntHabits';
 import { CategoryBars } from '../components/CategoryBars';
 import { CategoryPie } from '../components/CategoryPie';
 import { MonthPicker } from '../components/MonthPicker';
+import { NetWorth } from '../components/NetWorth';
 import { ProgressBar } from '../components/ProgressBar';
 import { SavingsGoalSummary } from '../components/SavingsGoal';
 import { SavingsHistory } from '../components/SavingsHistory';
@@ -69,6 +70,8 @@ export function Details({ month, setMonth }: { month: MonthKey; setMonth: (m: Mo
         <MonthPicker month={month} onChange={setMonth} />
       </TopBar>
       <main className="screen" id="main">
+        {current && <NetWorth />}
+
         <section
           className="card summary"
           aria-label={t('home.spentIn', { month: fmt.month(month) })}

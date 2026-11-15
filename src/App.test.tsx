@@ -171,6 +171,30 @@ describe('App (modo demo)', () => {
     expect(await screen.findByRole('dialog', { name: 'Objetivo de ahorro mensual' })).toBeTruthy();
   });
 
+  it('en Detalles, «Tu dinero» suma el saldo de cuentas y lo invertido', async () => {
+    const user = await openDemo();
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    await user.click(within(nav).getByRole('link', { name: 'Detalles' }));
+    const card = await screen.findByRole('region', { name: 'Tu dinero' });
+    const row = (label: string) =>
+      cents(
+        within(card).getByText(label).closest('.stat-row')!.querySelector('.stat-value')!
+          .firstChild!.textContent!,
+      );
+    const total = () => cents(card.querySelector('.summary-total')!.textContent!);
+    // La demo trae un saldo inventado.
+    expect(total()).toBe(row('En cuentas') + row('Invertido (valor hoy)'));
+    await user.click(within(card).getByRole('button', { name: /^En cuentas: .* Ajustar saldo$/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Saldo de tus cuentas' });
+    const input = within(dialog).getByLabelText(/Saldo de hoy/);
+    await user.clear(input);
+    await user.type(input, '1000');
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+    await screen.findByText(/Saldo guardado/);
+    await waitFor(() => expect(row('En cuentas')).toBe(100000));
+    expect(total()).toBe(100000 + row('Invertido (valor hoy)'));
+  });
+
   it('en Detalles el gasto por categoría se puede ver como gráfico circular', async () => {
     const user = await openDemo();
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });

@@ -1,7 +1,7 @@
 import { Pencil, Plus, Trash2, TrendingUp } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent, type PointerEvent } from 'react';
+import { useEffect, useState, type FormEvent, type PointerEvent } from 'react';
 import { currencySymbol, fmt, settings, t } from '../app/config';
-import { useHoldings, useInvestmentOps, usePrices } from '../app/data';
+import { usePortfolio } from '../app/data';
 import { navigate, ROUTES } from '../app/router';
 import { useDb } from '../app/session';
 import { useToast } from '../app/toast';
@@ -17,13 +17,7 @@ import {
   saveHolding,
   saveInvestmentOp,
 } from '../data/repo';
-import {
-  isStale,
-  portfolioSummary,
-  position,
-  UNIT_SCALE,
-  type Position,
-} from '../domain/investments';
+import { isStale, portfolioSummary, UNIT_SCALE, type Position } from '../domain/investments';
 import {
   averageMonthlyContribution,
   projectionSeries,
@@ -43,22 +37,6 @@ function HoldingIcon({ color, size = 40 }: { color: string; size?: number }) {
       <TrendingUp size={Math.round(size * 0.5)} strokeWidth={2.2} />
     </span>
   );
-}
-
-/** Posiciones calculadas con las operaciones y los últimos precios. */
-function usePortfolio() {
-  const holdings = useHoldings();
-  const ops = useInvestmentOps();
-  const prices = usePrices();
-  const positions = useMemo(() => {
-    const byHolding = new Map<string, InvestmentOp[]>();
-    for (const o of ops ?? [])
-      byHolding.set(o.holdingId, [...(byHolding.get(o.holdingId) ?? []), o]);
-    return (holdings ?? []).map((h) =>
-      position(h, byHolding.get(h.id) ?? [], prices?.quotes[h.isin]),
-    );
-  }, [holdings, ops, prices]);
-  return { holdings, ops, prices, positions };
 }
 
 function PriceLine({ p, today }: { p: Position; today: string }) {

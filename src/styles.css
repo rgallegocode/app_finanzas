@@ -1516,6 +1516,32 @@ a.settings-link:hover {
   flex-shrink: 0;
 }
 
+/* ===== Detalles: tu dinero ===== */
+.networth .stat-label {
+  color: var(--text-2);
+  flex: 1;
+  text-align: left;
+}
+.networth .stat-value {
+  font-size: 1.1rem;
+}
+.stat-row-btn {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  align-items: center;
+  border-radius: 8px;
+}
+.stat-row-btn:active {
+  background: var(--surface-2);
+}
+.networth-gain {
+  font-size: 0.85rem;
+}
+
 /* ===== Detalles: gráfico circular por categoría ===== */
 .chart-switch {
   margin: 0 0 16px;
