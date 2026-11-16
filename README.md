@@ -1,12 +1,19 @@
-<img src="public/icon.svg" width="72" alt="Logo de Ducado: un ducado de oro con chistera">
+<img src="public/logo.png" width="96" alt="Logo de Ducado: una ardilla abrazando un ducado de oro">
 
 # Ducado
+
+## Cómo se usa
+
+1. Abre **[rgallegocode.github.io/app_finanzas](https://rgallegocode.github.io/app_finanzas/)**.
+2. Pulsa **Entrar con Google**. Ya está: no hay que instalar ni configurar nada.
+
+Opcional: en el móvil, «Añadir a pantalla de inicio» para tenerla como una app. ¿Solo quieres curiosear? Pulsa «Probar la demo».
+
+---
 
 **PWA offline-first de finanzas personales (React, TypeScript) con sincronización sin conflictos sobre Google Sheets API y OAuth en cliente; coste de infraestructura 0 €.**
 
 Apunta un gasto en menos de 5 segundos, mira en qué se te va el dinero cada mes, fija un objetivo de ahorro y sigue tus fondos indexados con precios que se actualizan solos. Tus datos se guardan en una hoja de cálculo **de tu propio Google Drive**: la app no tiene servidor ni base de datos, así que nadie (ni siquiera quien la desarrolla) puede verlos.
-
-**[Probar la app →](https://rgallegocode.github.io/app_finanzas/)** (pulsa «Probar la demo» si no quieres iniciar sesión)
 
 <p>
   <img src="docs/screenshots/light-2-home.webp" width="200" alt="Inicio: total del mes, gasto por categoría y presupuesto restante">
@@ -17,8 +24,10 @@ Apunta un gasto en menos de 5 segundos, mira en qué se te va el dinero cada mes
 
 ## Qué hace
 
-- **Apuntar rápido:** importe → categoría → Guardar. Tres toques, con el teclado numérico ya abierto y las categorías ordenadas por uso.
+- **Apuntar rápido, con una mano:** importe → categoría → ✓ del teclado. El teclado numérico se abre solo, elegir categoría no lo cierra y el botón Guardar queda pegado encima del teclado. Las categorías salen ordenadas por uso.
 - **Inicio:** total gastado en el mes, lo que queda de presupuesto, gasto por categoría y lista de gastos por día (toca para editar, desliza para borrar con opción de deshacer).
+- **Detalles del mes:** gasto por categoría en un gráfico circular ordenado de mayor a menor (cada porción con su propio color; toca una para ver sus gastos), presupuesto, ahorro, evolución y gastos hormiga.
+- **Tu dinero:** indica una vez el saldo de tus cuentas y se actualiza solo con lo que apuntas; se suma al valor de tus inversiones.
 - **Presupuesto:** un importe por categoría y mes, con barras verde / ámbar / rojo y porcentaje. Botón para copiar el del mes anterior.
 - **Recurrentes:** alquiler, Spotify, suscripciones de IA… mensuales, anuales o semanales. Se generan solos cada periodo y ves el total comprometido al mes y al año, ordenables por coste anual. Las suscripciones antiguas preguntan «¿Sigues usándola?».
 - **Ingresos y ahorro:** apunta tu nómina y ve cuánto ahorras y en qué porcentaje. Lo que inviertes cuenta como ahorro.
@@ -29,7 +38,9 @@ Apunta un gasto en menos de 5 segundos, mira en qué se te va el dinero cada mes
 - **Gastos hormiga:** los gastos pequeños y frecuentes proyectados a un año («Cafés: 3,5 veces por semana = 520 € al año»).
 - **Búsqueda** de gastos en todo el historial por nota, categoría o importe.
 - **Inversiones:** fondos indexados, ETF y ETP (por ejemplo, de MyInvestor) con valor actual, ganancia, rentabilidad anual (TIR), peso en la cartera y una proyección hasta 30 años con gráfica, aportación y rentabilidad ajustables. Los precios se actualizan solos.
+- **Sincronización automática:** si falla la red o Google da un error puntual, se reintenta sola (10 s, 30 s, 1 min…), y el permiso de Google, que dura una hora, se renueva al tocar la pantalla cuando está a punto de caducar. «Volver a conectar» (icono rojo junto al mes) solo aparece si Google necesita que confirmes algo.
 - **Funciona sin conexión** y se instala como app en el móvil.
+- **Pensada para el móvil:** sin desplazamiento lateral, campos de fecha que caben en pantalla y hojas (como «Indicar saldo») que suben por encima del teclado.
 - **Exporta a CSV** gastos, ingresos e inversiones, y abre tus datos directamente en Google Sheets.
 - Modo claro y oscuro, accesible con teclado y lector de pantalla.
 

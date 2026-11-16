@@ -1,7 +1,7 @@
-import { categoryColor } from './categoryColor';
 import { ChevronRight } from 'lucide-react';
 import { fmt, t } from '../app/config';
 import type { Category, Cents } from '../domain/types';
+import { OTHER_COLOR, pieRows } from './pieRows';
 
 const R = 40;
 const STROKE = 18;
@@ -22,18 +22,24 @@ export function CategoryPie({
   lookup: (id: string) => Category;
   onSelect?: (categoryId: string) => void;
 }) {
-  const rows = [...totals.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-  const total = rows.reduce((s, [, v]) => s + v, 0);
+  const rows = pieRows(totals, lookup);
+  const total = rows.reduce((s, r) => s + r.amount, 0);
   if (rows.length === 0) return null;
 
-  const lens = rows.map(([, amount]) => (amount / total) * C);
-  const slices = rows.map(([id], i) => ({
-    id,
+  // Porciones en el mismo orden que la leyenda (de mayor a menor, en el sentido del reloj desde
+  // arriba); las pequeñas agrupadas van juntas en una sola porción al final.
+  const parts = rows
+    .filter((r) => !r.grouped)
+    .map((r) => ({ key: r.id, amount: r.amount, color: r.color }));
+  const otherAmount = rows.filter((r) => r.grouped).reduce((s, r) => s + r.amount, 0);
+  if (otherAmount > 0) parts.push({ key: 'other', amount: otherAmount, color: OTHER_COLOR });
+  const lens = parts.map((p) => (p.amount / total) * C);
+  const slices = parts.map((p, i) => ({
+    ...p,
     len: lens[i]!,
     start: lens.slice(0, i).reduce((a, b) => a + b, 0),
-    color: categoryColor(lookup(id).color),
   }));
-  const gap = rows.length > 1 ? GAP : 0;
+  const gap = slices.length > 1 ? GAP : 0;
 
   return (
     <div className="cat-pie">
@@ -46,7 +52,7 @@ export function CategoryPie({
           <g transform="rotate(-90 50 50)">
             {slices.map((s) => (
               <circle
-                key={s.id}
+                key={s.key}
                 cx="50"
                 cy="50"
                 r={R}
@@ -64,28 +70,23 @@ export function CategoryPie({
         </figcaption>
       </figure>
       <ul className="cat-pie-legend">
-        {rows.map(([id, amount]) => {
-          const c = lookup(id);
+        {rows.map((r) => {
           const content = (
             <>
-              <span
-                className="cat-pie-dot"
-                style={{ background: categoryColor(c.color) }}
-                aria-hidden
-              />
-              <span className="cat-bar-name">{c.name}</span>
-              <span className="cat-pie-pct">{fmt.percent(amount / total)}</span>
-              <span className="amount">{fmt.money(amount)}</span>
+              <span className="cat-pie-dot" style={{ background: r.color }} aria-hidden />
+              <span className="cat-bar-name">{r.category.name}</span>
+              <span className="cat-pie-pct">{fmt.percent(r.amount / total)}</span>
+              <span className="amount">{fmt.money(r.amount)}</span>
               {onSelect && <ChevronRight className="cat-bar-chevron" size={18} aria-hidden />}
             </>
           );
           return (
-            <li key={id} className="cat-bar-item">
+            <li key={r.id} className="cat-bar-item">
               {onSelect ? (
                 <button
                   type="button"
                   className="cat-pie-row cat-bar-btn"
-                  onClick={() => onSelect(id)}
+                  onClick={() => onSelect(r.id)}
                 >
                   {content}
                 </button>

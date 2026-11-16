@@ -195,17 +195,18 @@ describe('App (modo demo)', () => {
     expect(total()).toBe(100000 + row('Invertido (valor hoy)'));
   });
 
-  it('en Detalles el gasto por categoría se puede ver como gráfico circular', async () => {
+  it('en Detalles el gasto por categoría se ve siempre en gráfico circular', async () => {
     const user = await openDemo();
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
     await user.click(within(nav).getByRole('link', { name: 'Detalles' }));
     const region = await screen.findByRole('region', { name: 'Por categoría' });
-    expect(within(region).queryByRole('img', { name: /Gráfico circular/ })).toBeNull();
-    await user.click(within(region).getByRole('radio', { name: 'Circular' }));
     expect(within(region).getByRole('img', { name: /Gráfico circular/ })).toBeTruthy();
-    expect(within(region).getAllByRole('listitem').length).toBeGreaterThan(0);
-    await user.click(within(region).getByRole('radio', { name: 'Barras' }));
-    expect(within(region).queryByRole('img', { name: /Gráfico circular/ })).toBeNull();
+    expect(within(region).queryByRole('radio')).toBeNull();
+    const amounts = within(region)
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('.amount')!.textContent!);
+    const cents = amounts.map((a) => Number(a.replace(/[^\d,]/g, '').replace(',', '.')));
+    expect(cents).toEqual([...cents].sort((a, b) => b - a));
   });
 
   it('el + abre siempre un gasto; el selector lo cambia a ingreso', async () => {

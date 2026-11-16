@@ -134,6 +134,28 @@ export async function getAccessToken(): Promise<string> {
   return (await renewing).accessToken;
 }
 
+/** Con menos de 10 minutos de vida, el token se renueva en cuanto toques la pantalla. */
+const RENEW_AHEAD_MS = 10 * 60 * 1000;
+let lastGestureRenewal = 0;
+
+/**
+ * Renueva el token si falta o está a punto de caducar. Debe llamarse dentro de un toque: así el
+ * navegador deja a Google abrir su ventana (sin preguntar nada si ya diste permiso) y no hace
+ * falta pulsar «Volver a conectar». Devuelve null si no hacía falta o se intentó hace poco.
+ */
+export function renewInGesture(): Promise<void> | null {
+  if (!isGoogleConfigured() || typeof google === 'undefined' || !google.accounts?.oauth2) {
+    return null;
+  }
+  const t = readToken();
+  if (t && t.expiresAt - RENEW_AHEAD_MS > Date.now()) return null;
+  if (renewing || Date.now() - lastGestureRenewal < 60 * 1000) return null;
+  lastGestureRenewal = Date.now();
+  // request() pide el token de forma síncrona, todavía dentro del gesto.
+  renewing = request('none').finally(() => (renewing = null));
+  return renewing.then(() => undefined);
+}
+
 /** El token actual dejó de valer (401): lo olvidamos para forzar la renovación. */
 export function invalidateToken(): void {
   writeToken(null);

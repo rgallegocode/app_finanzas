@@ -14,7 +14,7 @@ export function Welcome() {
   return (
     <main className="screen welcome" id="main">
       <div className="welcome-hero">
-        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={72} height={72} />
+        <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" width={88} height={88} />
         <h1>{t('welcome.title')}</h1>
       </div>
       <ul className="welcome-points">

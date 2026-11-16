@@ -18,15 +18,23 @@ const LEGACY_PALETTE = [
   '#0f766e',
 ];
 
-/** Token CSS del color guardado (`var(--cat-n)`). Cualquier otro valor cae de forma estable en la paleta. */
-export function categoryColor(stored: string): string {
+/** Posición (0…7) en la paleta del color guardado. Cualquier otro valor cae de forma estable en ella. */
+export function categoryColorIndex(stored: string): number {
   const hex = stored.trim().toLowerCase();
   let i = CATEGORY_COLORS.indexOf(hex);
   if (i < 0) {
     const legacy = LEGACY_PALETTE.indexOf(hex);
     i = legacy >= 0 ? legacy : [...hex].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
   }
-  return `var(--cat-${(i % CATEGORY_COLORS.length) + 1})`;
+  return i % CATEGORY_COLORS.length;
+}
+
+/** Token CSS de la posición `i` de la paleta. */
+export const paletteColor = (i: number): string => `var(--cat-${i + 1})`;
+
+/** Token CSS del color guardado (`var(--cat-n)`). */
+export function categoryColor(stored: string): string {
+  return paletteColor(categoryColorIndex(stored));
 }
 
 /** Estilo en línea que fija --cat para el elemento y sus hijos. */

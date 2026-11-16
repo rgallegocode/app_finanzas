@@ -72,6 +72,11 @@ body {
   background: var(--bg);
   color: var(--text);
 }
+html,
+body {
+  /* Una app de móvil no se desplaza de lado: lo que se salga se recorta. */
+  overflow-x: clip;
+}
 body {
   min-height: 100dvh;
   font-family: var(--font-ui);
@@ -202,18 +207,41 @@ p {
   display: flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
+}
+/* «Volver a conectar»: solo un icono, del mismo tamaño que la nube, con un punto de aviso. */
+.sync-reconnect {
+  position: relative;
+  color: var(--danger);
+}
+.sync-reconnect::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 .month-picker {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
+  min-width: 0;
+}
+.month-picker .icon-btn {
+  flex-shrink: 0;
 }
 .month-label {
   font-family: var(--font-figures);
-  font-size: 22px;
+  font-size: clamp(18px, 5.6vw, 22px);
   font-weight: 600;
-  min-width: 11ch;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: center;
   text-transform: capitalize;
   white-space: nowrap;
@@ -612,7 +640,7 @@ p {
 }
 .sticky-actions {
   position: sticky;
-  bottom: 0;
+  bottom: var(--kb-inset, 0px);
   padding: 12px 0 calc(12px + var(--safe-bottom));
   background: var(--bg);
 }
@@ -648,15 +676,23 @@ p {
   border: 1px solid var(--border);
   background: var(--surface);
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
+.field input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  line-height: 46px;
+}
+.field input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
+/* Dos campos en una fila (fecha y nota…): columnas iguales con su hueco; en estrecho, una debajo de otra. */
 .row-fields {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.row-fields > .field:not(.grow) {
-  flex: 0 0 auto;
-  min-width: 9.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 14px 12px;
 }
 .form-actions {
   display: flex;
@@ -725,6 +761,7 @@ p {
 }
 .money-input input {
   width: 7ch;
+  min-width: 0;
   border: 0;
   background: transparent;
   text-align: right;
@@ -906,10 +943,12 @@ a.settings-link:hover {
 .sheet {
   border: 0;
   padding: 0;
-  margin: auto auto 0;
+  margin: auto auto var(--kb-inset, 0px);
   width: 100%;
-  max-width: 560px;
-  max-height: 92dvh;
+  max-width: min(560px, 100vw);
+  max-height: calc(var(--vvh, 100dvh) * 0.92);
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   border-radius: 16px 16px 0 0;
   background: var(--bg);
   color: var(--text);
@@ -1575,10 +1614,6 @@ a.settings-link:hover {
 }
 
 /* ===== Detalles: gráfico circular por categoría ===== */
-.chart-switch {
-  margin: 0 0 16px;
-  border: 0;
-}
 .cat-pie {
   display: flex;
   flex-direction: column;

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { fmt, t } from '../app/config';
 import {
   useBudgets,
@@ -11,7 +10,6 @@ import {
 } from '../app/data';
 import { navigate, ROUTES } from '../app/router';
 import { AntHabits } from '../components/AntHabits';
-import { CategoryBars } from '../components/CategoryBars';
 import { CategoryPie } from '../components/CategoryPie';
 import { MonthPicker } from '../components/MonthPicker';
 import { NetWorth } from '../components/NetWorth';
@@ -24,26 +22,6 @@ import { netInvested } from '../domain/projection';
 import { budgetSummary, savings, totalsByCategory } from '../domain/stats';
 import type { MonthKey } from '../domain/types';
 import { monthOf, todayISO } from '../lib/dates';
-
-type ChartKind = 'bars' | 'pie';
-const CHART_KEY = 'finanzas.categoryChart';
-
-/** Tipo de gráfico por categoría elegido en este dispositivo (barras si no hay nada guardado). */
-function readChartKind(): ChartKind {
-  try {
-    return localStorage.getItem(CHART_KEY) === 'pie' ? 'pie' : 'bars';
-  } catch {
-    return 'bars';
-  }
-}
-
-function saveChartKind(k: ChartKind) {
-  try {
-    localStorage.setItem(CHART_KEY, k);
-  } catch {
-    /* sin almacenamiento: la elección dura lo que la sesión */
-  }
-}
 
 /** Detalles del mes: todo lo que antes saturaba Inicio (presupuesto, %, ahorro, tendencias). */
 export function Details({ month, setMonth }: { month: MonthKey; setMonth: (m: MonthKey) => void }) {
@@ -58,11 +36,6 @@ export function Details({ month, setMonth }: { month: MonthKey; setMonth: (m: Mo
   const summary = budgetSummary(budgets, expenses);
   const saving = savings(incomes, expenses);
   const current = month === monthOf(todayISO());
-  const [chart, setChart] = useState<ChartKind>(readChartKind);
-  const pickChart = (k: ChartKind) => {
-    setChart(k);
-    saveChartKind(k);
-  };
 
   return (
     <>
@@ -138,33 +111,11 @@ export function Details({ month, setMonth }: { month: MonthKey; setMonth: (m: Mo
             <h2 id="details-cat" className="section-title">
               {t('home.byCategory')}
             </h2>
-            <fieldset className="segmented chart-switch">
-              <legend className="sr-only">{t('details.chartKind')}</legend>
-              {(['bars', 'pie'] as const).map((k) => (
-                <label key={k} className={chart === k ? 'selected' : undefined}>
-                  <input
-                    type="radio"
-                    name="cat-chart"
-                    checked={chart === k}
-                    onChange={() => pickChart(k)}
-                  />
-                  {k === 'pie' ? t('details.chartPie') : t('details.chartBars')}
-                </label>
-              ))}
-            </fieldset>
-            {chart === 'pie' ? (
-              <CategoryPie
-                totals={totalsByCategory(expenses)}
-                lookup={lookup}
-                onSelect={(id) => navigate(ROUTES.category(id))}
-              />
-            ) : (
-              <CategoryBars
-                totals={totalsByCategory(expenses)}
-                lookup={lookup}
-                onSelect={(id) => navigate(ROUTES.category(id))}
-              />
-            )}
+            <CategoryPie
+              totals={totalsByCategory(expenses)}
+              lookup={lookup}
+              onSelect={(id) => navigate(ROUTES.category(id))}
+            />
           </section>
         )}
 

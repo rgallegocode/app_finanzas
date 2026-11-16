@@ -120,8 +120,44 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     window.addEventListener('offline', onOffline);
     document.addEventListener('visibilitychange', onVisible);
     const interval = window.setInterval(() => void engine.sync(), 5 * 60 * 1000);
+
+    // Si algo falla (red inestable, error puntual de Google) se reintenta solo, cada vez más
+    // espaciado: 10 s, 30 s, 1 min, 2 min, 5 min… sin tener que pulsar la nube.
+    const RETRY_DELAYS = [10, 30, 60, 120, 300].map((s) => s * 1000);
+    let retry: number | undefined;
+    let attempt = 0;
+    const offState = engine.subscribe(() => {
+      const { status } = engine.getState();
+      if (status === 'synced') attempt = 0;
+      if (status !== 'error' && status !== 'offline') return;
+      if (retry !== undefined || !navigator.onLine) return;
+      const delay = RETRY_DELAYS[Math.min(attempt, RETRY_DELAYS.length - 1)]!;
+      attempt++;
+      retry = window.setTimeout(() => {
+        retry = undefined;
+        void engine.sync();
+      }, delay);
+    });
+
+    // El permiso de Google dura una hora. Al tocar la pantalla con el token a punto de caducar (o ya
+    // caducado) se renueva dentro del toque, que es cuando el navegador lo permite.
+    const onTap = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.('.sync-reconnect')) return;
+      const renewal = auth.renewInGesture();
+      renewal
+        ?.then(() => {
+          if (engine.getState().status === 'needsAuth') engine.reset();
+          syncSoon(0);
+        })
+        .catch(() => undefined);
+    };
+    document.addEventListener('click', onTap, true);
+
     return () => {
       offChange();
+      offState();
+      document.removeEventListener('click', onTap, true);
+      window.clearTimeout(retry);
       window.clearTimeout(debounce);
       window.clearInterval(interval);
       window.removeEventListener('online', onOnline);

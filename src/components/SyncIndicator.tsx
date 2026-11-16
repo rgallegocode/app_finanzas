@@ -15,10 +15,12 @@ export function SyncIndicator() {
     return (
       <button
         type="button"
-        className="btn btn-small btn-warning"
+        className="icon-btn sync-reconnect"
+        title={t('sync.reconnect')}
+        aria-label={t('sync.reconnect')}
         onClick={() => reconnect().catch(() => toast(t('sync.reconnectFailed')))}
       >
-        <RefreshCw size={16} aria-hidden /> {t('sync.reconnect')}
+        <RefreshCw size={20} aria-hidden />
       </button>
     );
   }

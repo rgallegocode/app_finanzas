@@ -190,6 +190,12 @@ export function ExpenseForm({ id, kind: initialKind }: { id: string | null; kind
                 setAmount(e.target.value);
                 setError(null);
               }}
+              // El ✓ del teclado guarda directamente: importe → categoría → ✓, con una mano.
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                void submit();
+              }}
             />
             <span className="amount-currency" aria-hidden>
               {currencySymbol}
@@ -208,6 +214,10 @@ export function ExpenseForm({ id, kind: initialKind }: { id: string | null; kind
                     className={`chip${selected ? ' selected' : ''}`}
                     style={selected ? { borderColor: categoryColor(c.color) } : undefined}
                     aria-pressed={selected}
+                    // Si estás escribiendo el importe, elegir categoría no cierra el teclado.
+                    onMouseDown={(e) => {
+                      if (document.activeElement === amountRef.current) e.preventDefault();
+                    }}
                     onClick={() => {
                       setCategoryId(c.id);
                       setError(null);
