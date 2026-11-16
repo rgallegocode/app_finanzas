@@ -4,6 +4,7 @@ import {
   Download,
   ExternalLink,
   Smartphone,
+  Languages,
   LogOut,
   ShieldCheck,
   Tags,
@@ -17,6 +18,7 @@ import { useDb, useSession } from '../app/session';
 import { useToast } from '../app/toast';
 import { InstallSteps } from '../components/InstallApp';
 import { Sheet } from '../components/Sheet';
+import { LanguageSwitch } from '../components/LanguageSwitch';
 import { TopBar } from '../components/TopBar';
 import { allLiveExpenses } from '../data/repo';
 import { expensesToCsv, incomesToCsv, investmentOpsToCsv } from '../lib/csv';
@@ -131,6 +133,16 @@ export function Settings() {
               <span className="muted">{categories.length}</span>
               <ChevronRight size={18} aria-hidden />
             </a>
+            <div className="settings-link settings-language">
+              <Languages aria-hidden />
+              <span className="grow" id="language-label">
+                {t('settings.language')}
+              </span>
+              <LanguageSwitch labelledBy="language-label" />
+            </div>
+            {session.mode === 'demo' && (
+              <p className="settings-note muted">{t('settings.languageDemoNote')}</p>
+            )}
             <label className="settings-link settings-toggle">
               <span className="grow">{t('settings.feedback')}</span>
               <input

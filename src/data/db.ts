@@ -10,7 +10,7 @@ import type {
   Setting,
 } from '../domain/types';
 import type { TableName } from '../sync/sheetSchema';
-import { DEFAULT_CATEGORIES } from './defaults';
+import { defaultCategories } from './defaults';
 
 /**
  * Cola de cambios pendientes de subir a Google Sheets. Una entrada por fila (id = tabla|clave):
@@ -63,7 +63,7 @@ export class FinanzasDB extends Dexie {
     // v4: ajustes sincronizados (objetivo de ahorro).
     this.version(4).stores({ settings: 'id' });
     this.on('populate', (tx) => {
-      void tx.table('categories').bulkAdd(DEFAULT_CATEGORIES);
+      void tx.table('categories').bulkAdd(defaultCategories());
     });
   }
 

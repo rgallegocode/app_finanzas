@@ -11,6 +11,7 @@ import { FinanzasDB, DB_NAMES } from '../data/db';
 import { seedDemo } from '../data/demo';
 import { refreshPrices } from '../data/prices';
 import { generateRecurringExpenses, onLocalChange } from '../data/repo';
+import { saveLanguage, type Language } from '../i18n/language';
 import * as auth from '../sync/auth';
 import { SyncEngine } from '../sync/engine';
 import { createGoogleClient } from '../sync/googleClient';
@@ -29,6 +30,8 @@ interface SessionValue {
   reconnect(): Promise<void>;
   signOut(): void;
   wipeLocalData(): Promise<void>;
+  /** Guarda el idioma y recarga la app. En la demo, antes la vuelve a crear en ese idioma. */
+  changeLanguage(lang: Language): Promise<void>;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -203,6 +206,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signOut() {
         auth.signOut();
         close();
+      },
+      async changeLanguage(lang) {
+        if (mode === 'demo') {
+          handles?.db.close();
+          await new FinanzasDB(DB_NAMES.demo, false).delete();
+          const db = new FinanzasDB(DB_NAMES.demo, false);
+          await seedDemo(db, new Date(), lang);
+          db.close();
+        }
+        saveLanguage(lang);
+        window.location.reload();
       },
       async wipeLocalData() {
         const name = handles?.db.name;

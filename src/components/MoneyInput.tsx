@@ -48,7 +48,9 @@ export function MoneyInput({
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
       />
-      <span aria-hidden>{currencySymbol}</span>
+      <span aria-hidden className="currency">
+        {currencySymbol}
+      </span>
     </span>
   );
 }

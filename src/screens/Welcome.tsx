@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { REPO_URL, t } from '../app/config';
 import { href, navigate, ROUTES } from '../app/router';
 import { useSession } from '../app/session';
+import { LanguageSwitch } from '../components/LanguageSwitch';
 import { isGoogleConfigured, preloadGis } from '../sync/auth';
 
 export function Welcome() {
@@ -13,6 +14,9 @@ export function Welcome() {
 
   return (
     <main className="screen welcome" id="main">
+      <div className="welcome-lang">
+        <LanguageSwitch />
+      </div>
       <div className="welcome-hero">
         <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" width={88} height={88} />
         <h1>{t('welcome.title')}</h1>

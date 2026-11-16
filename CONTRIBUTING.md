@@ -17,7 +17,7 @@ npm run dev
 
 Abre `http://localhost:5173/app_finanzas/` y pulsa **Probar la demo**: no necesitas cuenta de Google para trabajar en la interfaz.
 
-Para probar el inicio de sesión y la sincronización, crea tu propio Client ID (pasos en el [README](README.md#2-client-id-de-google-para-iniciar-sesión)) y ponlo en `.env.local`:
+Para probar el inicio de sesión y la sincronización, crea tu propio Client ID (pasos en el [README](README.md#deploy-your-own-instance)) y ponlo en `.env.local`:
 
 ```bash
 cp .env.example .env.local

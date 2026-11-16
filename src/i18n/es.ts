@@ -1,6 +1,6 @@
 /**
- * Textos de la interfaz en español. Para añadir un idioma, copia este archivo
- * (p. ej. en.ts), traduce los valores y regístralo en src/i18n/index.ts.
+ * Textos de la interfaz en español (idioma de referencia: define las claves). Para añadir un
+ * idioma, copia en.ts, traduce los valores y regístralo en src/i18n/index.ts y language.ts.
  * Las variables van entre llaves: {n}.
  */
 export const es = {
@@ -15,6 +15,7 @@ export const es = {
   'welcome.demo': 'Probar la demo',
   'welcome.privacy': 'Política de privacidad',
   'welcome.source': 'Código en GitHub',
+  'welcome.language': 'Idioma',
 
   'demo.banner': 'Modo demo: los datos no se guardan',
   'demo.exit': 'Salir',
@@ -322,6 +323,8 @@ export const es = {
   'settings.moveDown': 'Bajar {name}',
   'settings.deleteCategoryConfirm':
     '¿Borrar la categoría «{name}»? Sus gastos se mantendrán como «Sin categoría».',
+  'settings.language': 'Idioma',
+  'settings.languageDemoNote': 'La demo se reinicia con datos de ejemplo en el nuevo idioma.',
   'settings.data': 'Datos',
   'settings.openSheet': 'Abrir la hoja en Google Sheets',
   'settings.openSheetUnavailable': 'Disponible cuando inicies sesión con Google',
@@ -352,6 +355,7 @@ export const es = {
   'sync.signInFailed': 'No se pudo iniciar sesión con Google',
   'sync.notConfigured':
     'Esta instancia no tiene configurado el inicio de sesión con Google (falta VITE_GOOGLE_CLIENT_ID). Puedes probar la demo.',
+  'sync.newerSchema': 'La hoja usa una versión más nueva de la app. Recarga para actualizar.',
   'sync.lastSync': 'Última sincronización: {time}',
   'sync.account': 'Cuenta: {email}',
 

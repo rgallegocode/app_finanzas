@@ -157,7 +157,9 @@ function CashForm({
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
-          <span aria-hidden>{currencySymbol}</span>
+          <span aria-hidden className="currency">
+            {currencySymbol}
+          </span>
         </span>
       </label>
       {error && (

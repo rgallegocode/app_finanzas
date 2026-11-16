@@ -1782,3 +1782,45 @@ a.settings-link:active {
   height: 22px;
   accent-color: var(--text);
 }
+
+/* ===== Idioma ===== */
+.lang-switch {
+  flex: 0 0 auto;
+  padding: 3px;
+  gap: 2px;
+}
+.lang-switch label {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+}
+.settings-language {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+/* Si el nombre y el selector no caben juntos, el selector baja a su propia línea. */
+.settings-language .grow {
+  flex: 1 0 auto;
+}
+.settings-language .lang-switch {
+  margin-left: auto;
+}
+.settings-note {
+  margin: 0;
+  padding: 0 12px 10px;
+  font-size: 0.85rem;
+}
+.welcome-lang {
+  display: flex;
+  justify-content: center;
+}
+[data-currency='before'] .money-input .currency,
+[data-currency='before'] .amount-currency {
+  order: -1;
+}
+[data-currency='before'] .money-input input,
+[data-currency='before'] .amount-input {
+  text-align: left;
+}

@@ -222,7 +222,9 @@ function RecurringForm({
             onChange={(e) => setAmount(e.target.value)}
             placeholder="0"
           />
-          <span aria-hidden>{currencySymbol}</span>
+          <span aria-hidden className="currency">
+            {currencySymbol}
+          </span>
         </span>
       </label>
       <label className="field">

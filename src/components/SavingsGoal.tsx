@@ -128,7 +128,9 @@ function GoalForm({ initial, onDone }: { initial: SavingsGoal | null; onDone: ()
         <span>{t('goal.value')}</span>
         <span className="money-input wide">
           <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
-          <span aria-hidden>{kind === 'percent' ? '%' : currencySymbol}</span>
+          <span aria-hidden className={kind === 'percent' ? undefined : 'currency'}>
+            {kind === 'percent' ? '%' : currencySymbol}
+          </span>
         </span>
       </label>
       {error && (

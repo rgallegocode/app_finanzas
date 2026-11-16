@@ -1,13 +1,19 @@
+export interface PrivacyText {
+  updated: string;
+  intro: string;
+  sections: { title: string; body: string[] }[];
+}
+
 /** Texto de la política de privacidad (es). Se muestra en /privacidad. */
-export const privacyEs = {
-  updated: '2026-11-13',
+export const privacyEs: PrivacyText = {
+  updated: '2026-11-16',
   intro:
     'Ducado es una aplicación de código abierto para apuntar gastos personales. Está diseñada para que nadie, ni siquiera quien la desarrolla, pueda ver tus datos.',
   sections: [
     {
       title: 'Qué datos usa la app',
       body: [
-        'Los gastos, gastos recurrentes, presupuestos y categorías que tú introduces.',
+        'Los gastos, gastos recurrentes, presupuestos, categorías, ingresos e inversiones que tú introduces.',
         'Un token de acceso temporal de Google (dura una hora) para poder leer y escribir tu hoja de cálculo, y el identificador y email de tu cuenta de Google para no mezclar datos si cambias de cuenta en el mismo dispositivo.',
       ],
     },
