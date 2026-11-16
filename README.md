@@ -24,14 +24,14 @@ No backend, no database, €0 infrastructure, and nobody but you can read your d
 
 ## At a glance
 
-|                          |                                                                                                                                                                                               |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **What it is**           | A mobile-first expense tracker, budget planner and index-fund portfolio tracker, installable as an app and fully usable offline.                                                              |
-| **The interesting part** | A hand-written sync engine that merges several devices into a Google Sheet with no server: client-side UUIDs, last-write-wins, tombstones and deterministic ids.                              |
-| **Architecture**         | Static site on GitHub Pages → the browser talks straight to Google APIs with OAuth 2.0 (GIS). IndexedDB is the source of truth on each device.                                                |
-| **Privacy by design**    | Requests only the `drive.file` scope: the app can see the one spreadsheet it creates, never the rest of your Drive.                                                                           |
-| **Quality**              | 220 unit and UI tests (pure domain logic, a multi-device sync simulation, full UI flows) plus Playwright layout tests on 7 screen sizes. `main` is protected: nothing merges until CI passes. |
-| **Footprint**            | ~160 KB of JavaScript gzipped. No UI library, no router library, no analytics.                                                                                                                |
+|                          |                                                                                                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **What it is**           | A mobile-first expense tracker, budget planner and index-fund portfolio tracker, installable as an app and fully usable offline.                                                                                          |
+| **The interesting part** | A hand-written sync engine that merges several devices into a Google Sheet with no server: client-side UUIDs, last-write-wins, tombstones and deterministic ids.                                                          |
+| **Architecture**         | Static site on GitHub Pages → the browser talks straight to Google APIs with OAuth 2.0 (GIS). IndexedDB is the source of truth on each device.                                                                            |
+| **Privacy by design**    | Requests only the `drive.file` scope: the app can see the one spreadsheet it creates, never the rest of your Drive.                                                                                                       |
+| **Quality**              | 220 unit and UI tests (pure domain logic, a multi-device sync simulation, full UI flows) plus Playwright layout tests on 7 screen sizes in Spanish and 3 in English. `main` is protected: nothing merges until CI passes. |
+| **Footprint**            | ~160 KB of JavaScript gzipped. No UI library, no router library, no analytics.                                                                                                                                            |
 
 ## Log an expense in under 5 seconds
 
@@ -170,15 +170,15 @@ npm install
 npm run dev        # http://localhost:5173/app_finanzas/  → “Try the demo”
 ```
 
-| Command             | What it does                                     |
-| ------------------- | ------------------------------------------------ |
-| `npm run dev`       | Development server                               |
-| `npm test`          | Tests (Vitest): logic, sync and UI               |
-| `npm run test:e2e`  | Layout on phone, tablet and desktop (Playwright) |
-| `npm run lint`      | ESLint                                           |
-| `npm run format`    | Prettier                                         |
-| `npm run typecheck` | Strict TypeScript                                |
-| `npm run build`     | Production build into `dist/`                    |
+| Command             | What it does                                                             |
+| ------------------- | ------------------------------------------------------------------------ |
+| `npm run dev`       | Development server                                                       |
+| `npm test`          | Tests (Vitest): logic, sync and UI                                       |
+| `npm run test:e2e`  | Layout on phone, tablet and desktop, in Spanish and English (Playwright) |
+| `npm run lint`      | ESLint                                                                   |
+| `npm run format`    | Prettier                                                                 |
+| `npm run typecheck` | Strict TypeScript                                                        |
+| `npm run build`     | Production build into `dist/`                                            |
 
 `main` is protected: every change arrives through a pull request that must pass lint, formatting, type checks, unit tests and the Playwright layout suite. Every merge into `main` is built and deployed to GitHub Pages.
 
