@@ -31,9 +31,13 @@ npm run lint
 npm run format       # aplica Prettier
 npm run typecheck
 npm test
+npm run test:e2e     # maquetación en móvil, tablet y ordenador (Playwright)
 ```
 
-El CI ejecuta lo mismo en cada pull request.
+El CI ejecuta lo mismo en cada pull request. La primera vez, `npx playwright install chromium`
+descarga el navegador de las pruebas (o usa el Edge instalado: `PW_CHANNEL=msedge npm run test:e2e`).
+Si la prueba de maquetación falla, el informe del CI (artefacto `informe-maquetacion`) trae
+una captura de cada pantalla en cada tamaño.
 
 ## Convenciones de código
 

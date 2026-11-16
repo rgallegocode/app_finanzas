@@ -371,6 +371,19 @@ export const es = {
   'csv.units': 'participaciones',
   'csv.yes': 'sí',
 
+  'install.title': 'Instala Ducado',
+  'install.titleIphone': 'Instala Ducado en tu iPhone',
+  'install.titleIpad': 'Instala Ducado en tu iPad',
+  'install.whyIos':
+    'Se abre a pantalla completa y Safari no borra tus datos aunque pases días sin abrirla.',
+  'install.whyAndroid': 'Se abre a pantalla completa, sin la barra del navegador.',
+  'install.step1': 'Pulsa Compartir en Safari (si no lo ves, está en «…»)',
+  'install.step2': 'Elige «Añadir a pantalla de inicio»',
+  'install.step3': 'Pulsa «Añadir»',
+  'install.button': 'Instalar',
+  'install.dismiss': 'No mostrar más',
+  'install.settings': 'Instalar la app',
+
   'privacy.title': 'Política de privacidad',
   'privacy.updated': 'Última actualización: {date}',
   'privacy.back': 'Volver a la app',

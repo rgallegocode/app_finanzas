@@ -161,14 +161,15 @@ npm run dev                  # http://localhost:5173/app_finanzas/
 
 ## Desarrollo
 
-| Comando             | Qué hace                                |
-| ------------------- | --------------------------------------- |
-| `npm run dev`       | Servidor de desarrollo                  |
-| `npm test`          | Tests (Vitest): lógica, sync e interfaz |
-| `npm run lint`      | ESLint                                  |
-| `npm run format`    | Prettier                                |
-| `npm run typecheck` | TypeScript estricto                     |
-| `npm run build`     | Build de producción en `dist/`          |
+| Comando             | Qué hace                                              |
+| ------------------- | ----------------------------------------------------- |
+| `npm run dev`       | Servidor de desarrollo                                |
+| `npm test`          | Tests (Vitest): lógica, sync e interfaz               |
+| `npm run test:e2e`  | Maquetación en móvil, tablet y ordenador (Playwright) |
+| `npm run lint`      | ESLint                                                |
+| `npm run format`    | Prettier                                              |
+| `npm run typecheck` | TypeScript estricto                                   |
+| `npm run build`     | Build de producción en `dist/`                        |
 
 Estructura:
 

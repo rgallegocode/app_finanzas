@@ -3,6 +3,7 @@ import {
   Code,
   Download,
   ExternalLink,
+  Smartphone,
   LogOut,
   ShieldCheck,
   Tags,
@@ -14,11 +15,14 @@ import { useCategories, useMeta, useSyncState } from '../app/data';
 import { href, navigate, ROUTES } from '../app/router';
 import { useDb, useSession } from '../app/session';
 import { useToast } from '../app/toast';
+import { InstallSteps } from '../components/InstallApp';
+import { Sheet } from '../components/Sheet';
 import { TopBar } from '../components/TopBar';
 import { allLiveExpenses } from '../data/repo';
 import { expensesToCsv, incomesToCsv, investmentOpsToCsv } from '../lib/csv';
 import { todayISO } from '../lib/dates';
 import { feedbackEnabled, setFeedbackEnabled, successFeedback } from '../lib/feedback';
+import { installTitle, promptInstall, useInstall } from '../lib/install';
 
 export function Settings() {
   const db = useDb();
@@ -29,6 +33,8 @@ export function Settings() {
   const spreadsheetId = useMeta<string>('spreadsheetId');
   const email = useMeta<string>('accountEmail');
   const [feedback, setFeedback] = useState(feedbackEnabled);
+  const install = useInstall();
+  const [installOpen, setInstallOpen] = useState(false);
 
   const exportCsv = async () => {
     const all = await db.categories.toArray();
@@ -138,6 +144,17 @@ export function Settings() {
                 }}
               />
             </label>
+            {install.kind && (
+              <button
+                type="button"
+                className="settings-link"
+                onClick={() =>
+                  install.kind === 'prompt' ? void promptInstall() : setInstallOpen(true)
+                }
+              >
+                <Smartphone aria-hidden /> {t('install.settings')}
+              </button>
+            )}
           </div>
         </section>
 
@@ -223,6 +240,16 @@ export function Settings() {
           </div>
         </section>
       </main>
+      <Sheet
+        title={installTitle(install.kind)}
+        open={installOpen}
+        onClose={() => setInstallOpen(false)}
+      >
+        <div className="install-card">
+          <p className="hint">{t('install.whyIos')}</p>
+          <InstallSteps />
+        </div>
+      </Sheet>
     </>
   );
 }

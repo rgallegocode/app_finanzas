@@ -358,6 +358,61 @@ p {
   color: var(--text-muted);
 }
 
+/* ===== Instalar la app ===== */
+.install-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.install-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -6px -8px -4px 0;
+}
+.install-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.install-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.install-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.35;
+}
+.install-steps svg {
+  flex: none;
+  color: var(--accent);
+}
+.install-card > .btn {
+  align-self: flex-start;
+}
+/* Tablets y pantallas anchas: los tres pasos caben en una fila. */
+@media (min-width: 37.5em) {
+  .install-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .install-steps li {
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--track);
+  }
+}
+
 /* ===== Summary ===== */
 .summary {
   display: flex;
@@ -384,9 +439,14 @@ p {
 }
 .totals-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 12px;
+  gap: 4px 12px;
+}
+/* En móviles muy estrechos la columna derecha baja a la línea siguiente, pegada a la derecha. */
+.totals-row > .right {
+  margin-left: auto;
 }
 .right {
   text-align: right;
@@ -807,6 +867,13 @@ p {
   min-width: 0;
   font-weight: 600;
 }
+/* Nombres largos en filas con botones o campos al lado: si aun así no caben, parten línea
+   (con guion donde el navegador sabe silabear en español) en vez de pisarlos. */
+.budget-name,
+.settings-cat .grow {
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
 .budget-foot {
   display: flex;
   justify-content: space-between;
@@ -972,7 +1039,7 @@ a.settings-link:hover {
 .sheet-header h2 {
   font-size: 1.15rem;
 }
-@media (min-width: 600px) {
+@media (min-width: 37.5em) {
   .sheet {
     margin: auto;
     border-radius: 16px;
@@ -1016,7 +1083,7 @@ a.settings-link:hover {
 }
 
 /* Móviles estrechos: que las etiquetas de la barra no se peguen y las filas ganen ancho. */
-@media (max-width: 380px) {
+@media (max-width: 23.75em) {
   .tab {
     font-size: 0.68rem;
   }
@@ -1027,10 +1094,31 @@ a.settings-link:hover {
     gap: 10px;
     padding: 8px 6px;
   }
+  /* Más sitio para el nombre de la categoría junto a sus botones y su importe. */
+  .settings-cat {
+    gap: 2px;
+    padding-left: 6px;
+  }
+  .settings-cat .icon-btn {
+    min-width: 36px;
+  }
+  .budget-head {
+    gap: 8px;
+  }
+  .budget-head .money-input input {
+    width: 5ch;
+  }
 }
-@media (max-width: 340px) {
+@media (max-width: 21.25em) {
   .tab {
     font-size: 0.6rem;
+  }
+  /* «Noviembre 2026» entero, sin puntos suspensivos. */
+  .month-label {
+    font-size: 1.0625rem;
+  }
+  .month-picker .icon-btn {
+    min-width: 36px;
   }
 }
 
@@ -1185,6 +1273,10 @@ a.settings-link:hover {
 }
 .prose p {
   margin-bottom: 6px;
+}
+/* Las URLs largas parten línea en vez de salirse de la pantalla. */
+.prose a {
+  overflow-wrap: anywhere;
 }
 
 /* ===== Ingresos ===== */
@@ -1449,7 +1541,8 @@ a.settings-link:hover {
 }
 .projection-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Tres columnas si caben; en móviles estrechos pasa a dos para que las cifras no se junten. */
+  grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr));
   gap: 8px;
   margin: 8px 0 0;
 }
@@ -1461,10 +1554,16 @@ a.settings-link:hover {
   margin: 0;
   font-weight: 700;
 }
+/* El deslizador ocupa todo el ancho y 32 px de alto: fácil de coger con el dedo. */
+.projection-slider {
+  display: block;
+}
 .projection-slider input {
+  display: block;
   width: 100%;
+  height: 32px;
+  margin: 0;
   accent-color: var(--text);
-  min-height: 32px;
 }
 .projection-tip {
   flex-basis: 100%;

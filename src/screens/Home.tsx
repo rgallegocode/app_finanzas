@@ -13,6 +13,7 @@ import {
 } from '../app/data';
 import { navigate, ROUTES, useHistoryState } from '../app/router';
 import { CategoryBars } from '../components/CategoryBars';
+import { InstallCard } from '../components/InstallApp';
 import { MonthPicker } from '../components/MonthPicker';
 import { MovementList } from '../components/MovementList';
 import { GoalSheet } from '../components/SavingsGoal';
@@ -182,6 +183,8 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
             )}
           </section>
         )}
+
+        <InstallCard />
 
         {list.length > 0 && (
           <section className="card" aria-labelledby="by-cat">

@@ -10,6 +10,7 @@ import { DB_NAMES, FinanzasDB } from './data/db';
 import { setSetting } from './data/repo';
 import { SAVINGS_GOAL_KEY } from './domain/goal';
 import { todayISO } from './lib/dates';
+import { resetInstallForTests } from './lib/install';
 
 /**
  * Tests de interfaz: la app entera en modo demo, como la usa una persona (botones y textos
@@ -299,5 +300,30 @@ describe('App (modo demo)', () => {
     expect(await screen.findByText(/Pagas .* al año/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Añadir recurrente' }));
     expect(await screen.findByRole('heading', { name: 'Nuevo recurrente' })).toBeTruthy();
+  });
+
+  it('en iPhone explica cómo instalarla; se puede cerrar y queda en Ajustes', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    );
+    resetInstallForTests();
+    const user = await openDemo();
+    const card = await screen.findByRole('region', { name: 'Instala Ducado en tu iPhone' });
+    expect(within(card).getByText(/Añadir a pantalla de inicio/)).toBeTruthy();
+    await user.click(within(card).getByRole('button', { name: 'No mostrar más' }));
+    expect(screen.queryByRole('region', { name: 'Instala Ducado en tu iPhone' })).toBeNull();
+    expect(localStorage.getItem('finanzas.installDismissed')).toBe('1');
+    await user.click(screen.getByRole('button', { name: 'Ajustes' }));
+    await user.click(await screen.findByRole('button', { name: 'Instalar la app' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Instala Ducado en tu iPhone' }),
+    ).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+
+  it('en un navegador de escritorio no aparece el aviso de instalar', async () => {
+    resetInstallForTests();
+    await openDemo();
+    expect(screen.queryByRole('region', { name: /^Instala Ducado/ })).toBeNull();
   });
 });
