@@ -11,14 +11,22 @@ import { es, type MessageKey } from '../src/i18n/es';
  * - no hay errores de JavaScript.
  * Además adjunta una captura de cada pantalla al informe.
  *
- * Los proyectos con locale en-* recorren la app en inglés (el idioma sale del navegador): los
- * textos se buscan en el catálogo del idioma del proyecto, nunca escritos a mano.
+ * Cada proyecto fija el idioma de la app según su locale (en-* → inglés; el resto → español) y los
+ * textos se buscan en el catálogo de ese idioma, nunca escritos a mano.
  */
+
+const projectLang = () =>
+  (test.info().project.use.locale ?? 'es-ES').startsWith('en') ? 'en' : 'es';
+
+test.beforeEach(async ({ page }) => {
+  // La app arranca en inglés por defecto; los proyectos en español eligen el idioma como lo haría
+  // el usuario en Ajustes (queda guardado en localStorage).
+  await page.addInitScript((lang) => localStorage.setItem('finanzas.lang', lang), projectLang());
+});
 
 /** Texto de la interfaz en el idioma del proyecto que se está ejecutando. */
 function msg(key: MessageKey): string {
-  const locale = test.info().project.use.locale ?? 'es-ES';
-  return (locale.startsWith('en') ? en : es)[key];
+  return (projectLang() === 'en' ? en : es)[key];
 }
 
 interface Problem {
@@ -247,8 +255,7 @@ async function openDemo(page: Page) {
   await page.getByRole('button', { name: msg('welcome.demo') }).click();
   await expect(page.getByText(msg('home.today')).first()).toBeVisible({ timeout: 15_000 });
   // Asegura que la app está de verdad en el idioma del proyecto (no en el de por defecto).
-  const lang = (test.info().project.use.locale ?? 'es-ES').slice(0, 2);
-  await expect(page.locator('html')).toHaveAttribute('lang', lang);
+  await expect(page.locator('html')).toHaveAttribute('lang', projectLang());
   await settle(page);
 }
 
@@ -321,4 +328,20 @@ test('mes pasado y hojas modales', async ({ page }, testInfo) => {
   await settle(page);
   await check(page, testInfo, 'hoja-nueva-categoria');
   expect(errors).toEqual([]);
+});
+
+test('sin idioma elegido arranca en inglés, aunque el navegador esté en español', async ({
+  browser,
+}) => {
+  test.skip(test.info().project.name !== 'iphone', 'basta con comprobarlo en un tamaño');
+  // Contexto propio: sin el beforeEach que fija el idioma y con el navegador en español.
+  const context = await browser.newContext({
+    locale: 'es-ES',
+    baseURL: test.info().project.use.baseURL,
+  });
+  const page = await context.newPage();
+  await page.goto('./');
+  await expect(page.getByRole('button', { name: en['welcome.demo'] })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await context.close();
 });

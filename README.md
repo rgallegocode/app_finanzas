@@ -240,7 +240,7 @@ npm install
 npm run dev
 ```
 
-`VITE_DEFAULT_LANG` (`es` or `en`) optionally sets the initial UI language; by default it follows the browser.
+`VITE_DEFAULT_LANG` (`es` or `en`) optionally sets the initial UI language; by default the app starts in English and each user can switch in Settings.
 
 </details>
 
