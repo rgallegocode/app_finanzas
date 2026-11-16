@@ -261,7 +261,13 @@ p {
   border-radius: var(--radius);
   background: transparent;
 }
-.icon-btn:hover:not(:disabled) {
+/* Solo con ratón: en táctil el :hover se queda «pegado» tras tocar hasta pulsar otra cosa. */
+@media (hover: hover) {
+  .icon-btn:hover:not(:disabled) {
+    background: var(--track);
+  }
+}
+.icon-btn:active:not(:disabled) {
   background: var(--track);
 }
 .icon-btn.small {
@@ -475,12 +481,12 @@ p {
   border-radius: inherit;
   transition: width 0.3s ease;
 }
-/* Barras de presupuesto: color de la categoría (--cat, fijado en la fila) o --text-muted en el total. */
+/* Barras de presupuesto: color de la categoría (--cat, fijado en la fila) o el acento en el total. */
 .progress-ok .progress-fill {
-  background: var(--cat, var(--text-muted));
+  background: var(--cat, var(--accent));
 }
 .progress-warning .progress-fill {
-  background-color: var(--cat, var(--text-muted));
+  background-color: var(--cat, var(--accent));
   /* Patrón además del color, para no depender solo de él. */
   background-image: repeating-linear-gradient(
     -45deg,
@@ -954,8 +960,14 @@ ul.settings-list {
   border-radius: var(--radius);
   width: 100%;
 }
-button.settings-link:hover,
-a.settings-link:hover {
+@media (hover: hover) {
+  button.settings-link:hover,
+  a.settings-link:hover {
+    background: var(--track);
+  }
+}
+button.settings-link:active,
+a.settings-link:active {
   background: var(--track);
 }
 .settings-link.danger {
