@@ -51,6 +51,20 @@ export default defineConfig({
       use: { viewport: { width: 1180, height: 820 }, hasTouch: true, ...browser },
     },
     { name: 'escritorio', use: { viewport: { width: 1440, height: 900 }, ...browser } },
+    // En inglés: los textos son más largos en muchos sitios («Language», «Annualised return»…).
+    // Donde más riesgo hay de desbordes es en pantallas estrechas.
+    {
+      name: 'movil-320-en',
+      use: { ...iphone, viewport: { width: 320, height: 568 }, locale: 'en-GB', ...browser },
+    },
+    {
+      name: 'iphone-en',
+      use: { ...iphone, viewport: { width: 393, height: 852 }, locale: 'en-GB', ...browser },
+    },
+    {
+      name: 'escritorio-en',
+      use: { viewport: { width: 1440, height: 900 }, locale: 'en-GB', ...browser },
+    },
     {
       name: 'escritorio-oscuro',
       use: { viewport: { width: 1280, height: 800 }, colorScheme: 'dark', ...browser },

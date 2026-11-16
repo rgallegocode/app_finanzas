@@ -1,4 +1,6 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { en } from '../src/i18n/en';
+import { es, type MessageKey } from '../src/i18n/es';
 
 /**
  * Recorre la app entera (modo demo) en cada tamaño de pantalla de playwright.config.ts y comprueba
@@ -8,7 +10,16 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
  * - en pantallas táctiles, todo lo pulsable mide al menos 24 px (WCAG 2.5.8),
  * - no hay errores de JavaScript.
  * Además adjunta una captura de cada pantalla al informe.
+ *
+ * Los proyectos con locale en-* recorren la app en inglés (el idioma sale del navegador): los
+ * textos se buscan en el catálogo del idioma del proyecto, nunca escritos a mano.
  */
+
+/** Texto de la interfaz en el idioma del proyecto que se está ejecutando. */
+function msg(key: MessageKey): string {
+  const locale = test.info().project.use.locale ?? 'es-ES';
+  return (locale.startsWith('en') ? en : es)[key];
+}
 
 interface Problem {
   what: string;
@@ -233,15 +244,18 @@ function trackErrors(page: Page) {
 
 async function openDemo(page: Page) {
   await page.goto('./');
-  await page.getByRole('button', { name: 'Probar la demo' }).click();
-  await expect(page.getByText(/puedes gastar/i).first()).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: msg('welcome.demo') }).click();
+  await expect(page.getByText(msg('home.today')).first()).toBeVisible({ timeout: 15_000 });
+  // Asegura que la app está de verdad en el idioma del proyecto (no en el de por defecto).
+  const lang = (test.info().project.use.locale ?? 'es-ES').slice(0, 2);
+  await expect(page.locator('html')).toHaveAttribute('lang', lang);
   await settle(page);
 }
 
 test('bienvenida y privacidad', async ({ page }, testInfo) => {
   const errors = trackErrors(page);
   await page.goto('./');
-  await expect(page.getByRole('button', { name: 'Probar la demo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: msg('welcome.demo') })).toBeVisible();
   await settle(page);
   await check(page, testInfo, 'bienvenida');
   await page.goto('./privacidad');
@@ -295,14 +309,14 @@ test('mes pasado y hojas modales', async ({ page }, testInfo) => {
   await openDemo(page);
 
   await page
-    .getByRole('button', { name: /anterior/i })
+    .getByRole('button', { name: msg('month.prev') })
     .first()
     .click();
   await settle(page);
   await check(page, testInfo, 'mes-pasado');
 
   await go(page, '/ajustes/categorias');
-  await page.getByRole('button', { name: 'Nueva categoría' }).click();
+  await page.getByRole('button', { name: msg('settings.addCategory') }).click();
   await expect(page.locator('dialog[open]')).toBeVisible();
   await settle(page);
   await check(page, testInfo, 'hoja-nueva-categoria');
