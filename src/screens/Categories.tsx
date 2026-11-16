@@ -11,19 +11,33 @@ import { TopBar } from '../components/TopBar';
 import { catVar } from '../components/categoryColor';
 import { CATEGORY_COLORS } from '../data/defaults';
 import { deleteCategory, moveCategory, saveCategory } from '../data/repo';
-import type { Category } from '../domain/types';
+import type { Category, CategoryKind } from '../domain/types';
 
-/** Ajustes › Categorías: ordenar, editar, crear y borrar categorías. */
+/** Ajustes › Categorías: ordenar, editar, crear y borrar categorías de gastos y de ingresos. */
 export function Categories() {
   const db = useDb();
   const toast = useToast();
-  const categories = useCategories() ?? [];
+  const [kind, setKind] = useState<CategoryKind>('expense');
+  const categories = useCategories(kind) ?? [];
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
 
   return (
     <>
       <TopBar title={t('settings.categories')} showBack />
       <main className="screen" id="main">
+        <div className="segmented" role="radiogroup" aria-label={t('settings.categoryKind')}>
+          {(['expense', 'income'] as const).map((k) => (
+            <label key={k} className={kind === k ? 'selected' : undefined}>
+              <input
+                type="radio"
+                name="category-kind"
+                checked={kind === k}
+                onChange={() => setKind(k)}
+              />
+              {k === 'income' ? t('settings.categoriesIncome') : t('settings.categoriesExpense')}
+            </label>
+          ))}
+        </div>
         <section>
           <ul className="card settings-list">
             {categories.map((c, i) => (
@@ -77,6 +91,7 @@ export function Categories() {
         {editing !== null && (
           <CategoryForm
             initial={editing === 'new' ? null : editing}
+            kind={kind}
             onDone={(msg) => {
               setEditing(null);
               toast(msg);
@@ -90,9 +105,11 @@ export function Categories() {
 
 function CategoryForm({
   initial,
+  kind,
   onDone,
 }: {
   initial: Category | null;
+  kind: CategoryKind;
   onDone: (msg: string) => void;
 }) {
   const db = useDb();
@@ -104,7 +121,13 @@ function CategoryForm({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return setError(t('settings.categoryInvalid'));
-    await saveCategory(db, { id: initial?.id, name: name.trim(), icon, color });
+    await saveCategory(db, {
+      id: initial?.id,
+      name: name.trim(),
+      icon,
+      color,
+      kind: initial?.kind ?? kind,
+    });
     onDone(t('settings.categorySaved'));
   };
 

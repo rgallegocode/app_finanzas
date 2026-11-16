@@ -28,11 +28,13 @@ export const SPREADSHEET_TITLE = 'Finanzas App';
  *   2. Inversiones y Operaciones.
  *   3. Ingresos.
  *   4. Ajustes (objetivo de ahorro).
+ *   5. Categorías.tipo (gasto/ingreso), Ingresos.categoría, Recurrentes.cadaN y fechaFin
+ *      (columnas nuevas al final: las filas antiguas las leen vacías y valen lo de siempre).
  * Para cambiar el formato: súbela, añade aquí la línea y, si hace falta algo más que crear
  * pestañas o reescribir cabeceras, añade el paso en planUpgrade. Una app con una versión
  * anterior se niega a sincronizar con una hoja más nueva y pide recargar (se actualiza sola).
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export type TableName =
   | 'expenses'
@@ -141,6 +143,8 @@ export const recurringSchema: TableSchema<Recurring> = {
     'generarDesde',
     'modificadoEn',
     'borrado',
+    'cadaN',
+    'fechaFin',
   ],
   toRow: (r) => [
     r.id,
@@ -154,6 +158,8 @@ export const recurringSchema: TableSchema<Recurring> = {
     r.generateFrom,
     r.updatedAt,
     r.deleted ? 'sí' : '',
+    r.interval,
+    r.endDate,
   ],
   fromRow: (r) => {
     const id = str(r[0]);
@@ -171,6 +177,8 @@ export const recurringSchema: TableSchema<Recurring> = {
       generateFrom: toISODate(r[8]) || startDate,
       updatedAt: str(r[9]),
       deleted: yes(r[10]),
+      interval: Math.min(99, Math.max(1, Math.round(num(r[11])) || 1)),
+      endDate: toISODate(r[12]),
     };
   },
 };
@@ -203,8 +211,17 @@ export const budgetsSchema: TableSchema<Budget> = {
 
 export const categoriesSchema: TableSchema<Category> = {
   sheet: 'Categorías',
-  headers: ['id', 'nombre', 'icono', 'color', 'orden', 'modificadoEn', 'borrado'],
-  toRow: (c) => [c.id, c.name, c.icon, c.color, c.order, c.updatedAt, c.deleted ? 'sí' : ''],
+  headers: ['id', 'nombre', 'icono', 'color', 'orden', 'modificadoEn', 'borrado', 'tipo'],
+  toRow: (c) => [
+    c.id,
+    c.name,
+    c.icon,
+    c.color,
+    c.order,
+    c.updatedAt,
+    c.deleted ? 'sí' : '',
+    c.kind === 'income' ? 'ingreso' : 'gasto',
+  ],
   fromRow: (r) => {
     const id = str(r[0]);
     if (!id) return null;
@@ -216,6 +233,7 @@ export const categoriesSchema: TableSchema<Category> = {
       order: num(r[4]),
       updatedAt: str(r[5]),
       deleted: yes(r[6]),
+      kind: str(r[7]).trim().toLowerCase() === 'ingreso' ? 'income' : 'expense',
     };
   },
 };
@@ -289,7 +307,7 @@ export const investmentOpsSchema: TableSchema<InvestmentOp> = {
 
 export const incomesSchema: TableSchema<Income> = {
   sheet: 'Ingresos',
-  headers: ['id', 'fecha', 'importe', 'nota', 'creadoEn', 'modificadoEn', 'borrado'],
+  headers: ['id', 'fecha', 'importe', 'nota', 'creadoEn', 'modificadoEn', 'borrado', 'categoría'],
   toRow: (i) => [
     i.id,
     i.date,
@@ -298,6 +316,7 @@ export const incomesSchema: TableSchema<Income> = {
     i.createdAt,
     i.updatedAt,
     i.deleted ? 'sí' : '',
+    i.categoryId,
   ],
   fromRow: (r) => {
     const id = str(r[0]);
@@ -310,6 +329,7 @@ export const incomesSchema: TableSchema<Income> = {
       createdAt: str(r[4]),
       updatedAt: str(r[5]),
       deleted: yes(r[6]),
+      categoryId: str(r[7]),
     };
   },
 };

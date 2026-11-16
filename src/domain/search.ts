@@ -42,7 +42,17 @@ export function searchExpenses(
   return search(expenses, query, (e) => `${e.note} ${lookup(e.categoryId).name}`, limit);
 }
 
-/** Ingresos por nota o importe. */
-export function searchIncomes(incomes: Income[], query: string, limit = 200): Income[] {
-  return search(incomes, query, (i) => i.note, limit);
+/** Ingresos por nota, categoría o importe. */
+export function searchIncomes(
+  incomes: Income[],
+  query: string,
+  lookup?: (id: string) => Category,
+  limit = 200,
+): Income[] {
+  return search(
+    incomes,
+    query,
+    (i) => `${i.note} ${i.categoryId && lookup ? lookup(i.categoryId).name : ''}`,
+    limit,
+  );
 }

@@ -14,6 +14,7 @@ import type { Category, Expense, Income } from './types';
 const cat = (id: string, order: number): Category => ({
   id,
   name: id,
+  kind: 'expense',
   icon: 'help',
   color: '#000',
   order,
@@ -167,6 +168,7 @@ const inc = (id: string, date: string, amount: number): Income => ({
   id,
   date,
   amount,
+  categoryId: '',
   note: '',
   createdAt: `${date}T09:00:00Z`,
   updatedAt: '',

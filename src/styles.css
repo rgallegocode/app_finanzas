@@ -1,6 +1,6 @@
 /* ===== Tokens: «Libreta de cuentas» =====
  * Único sitio con colores. El acento (verde billete) se reserva para el botón + y la pestaña
- * activa (y el foco). Las categorías usan --cat-1…8, sin acento.
+ * activa (y el foco). Las categorías usan --cat-1…16, sin acento.
  */
 :root {
   color-scheme: light dark;
@@ -14,7 +14,8 @@
   --on-accent: #fbf9f4;
   --danger: #b4532a;
   --track: #ece6d9;
-  /* Categorías: ocre, salvia, teja, ciruela, pizarra, oliva, arcilla, petróleo. */
+  /* Categorías: ocre, salvia, teja, ciruela, pizarra, oliva, arcilla, petróleo, frambuesa,
+   * carbón, cobalto, violeta, hierba, índigo, calabaza, magenta. */
   --cat-1: #8a6532;
   --cat-2: #4f6b4a;
   --cat-3: #9a4a32;
@@ -23,6 +24,14 @@
   --cat-6: #6b6a2e;
   --cat-7: #8a5a4a;
   --cat-8: #2f6670;
+  --cat-9: #a3385e;
+  --cat-10: #5c5853;
+  --cat-11: #2b64a0;
+  --cat-12: #7a4aa0;
+  --cat-13: #4d7a24;
+  --cat-14: #4b5394;
+  --cat-15: #b0601a;
+  --cat-16: #a03c92;
   --overlay: rgb(0 0 0 / 0.45);
   --fab-shadow: 0 4px 14px rgb(34 32 27 / 0.18);
   --radius: 10px;
@@ -57,6 +66,14 @@
     --cat-6: #bdbb7a;
     --cat-7: #d2a493;
     --cat-8: #84bcc4;
+    --cat-9: #f885a8;
+    --cat-10: #b2aea8;
+    --cat-11: #78b3f4;
+    --cat-12: #c795f2;
+    --cat-13: #8fc06a;
+    --cat-14: #9da9f1;
+    --cat-15: #ed9758;
+    --cat-16: #ec83db;
     --overlay: rgb(0 0 0 / 0.6);
     --fab-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
   }
@@ -1616,6 +1633,12 @@ a.settings-link:active {
 }
 .available-total {
   font-size: 52px;
+}
+.summary-subtotal {
+  margin: 4px 0;
+  font-family: var(--font-figures);
+  font-size: 1.75rem;
+  line-height: 1.2;
 }
 .available-stats {
   margin: 12px 0 0;

@@ -9,12 +9,25 @@ import { Sheet } from '../components/Sheet';
 import { TopBar } from '../components/TopBar';
 import { deleteRecurring, saveRecurring, setRecurringActive } from '../data/repo';
 import { annualCost, subscriptionAudit } from '../domain/audit';
-import { monthlyEquivalent, nextOccurrence, totalMonthlyCommitted } from '../domain/schedule';
+import { pendingRecurring } from '../domain/goal';
+import {
+  hasEnded,
+  intervalOf,
+  monthlyEquivalent,
+  nextCharge,
+  nextCharges,
+  remainingInstallments,
+  totalMonthlyCommitted,
+} from '../domain/schedule';
 import type { Frequency, Recurring as R } from '../domain/types';
 import { todayISO } from '../lib/dates';
+import { frequencyLabel, nextChargeText } from '../app/recurringText';
 import { centsToInput, parseAmount } from '../lib/money';
 
 const FREQS: Frequency[] = ['monthly', 'yearly', 'weekly'];
+
+/** Clave de orden por próximo cobro: los terminados, al final. */
+const nextKey = (r: R, today: string) => nextCharge(r, today)?.date ?? '9999-12-31';
 
 export function Recurring() {
   const db = useDb();
@@ -32,8 +45,10 @@ export function Recurring() {
       Number(b.active) - Number(a.active) ||
       (sortBy === 'annual'
         ? annualCost(b.amount, b.frequency) - annualCost(a.amount, a.frequency)
-        : nextOccurrence(a, today).date.localeCompare(nextOccurrence(b, today).date)),
+        : nextKey(a, today).localeCompare(nextKey(b, today))),
   );
+  const leftThisMonth = pendingRecurring(items, today);
+  const next = nextChargeText(nextCharges(items, today));
 
   return (
     <>
@@ -41,7 +56,7 @@ export function Recurring() {
       <main className="screen" id="main">
         <section className="card summary">
           <p className="summary-label">{t('recurring.committed')}</p>
-          <p className="summary-total amount">{fmt.money(totalMonthlyCommitted(items))}</p>
+          <p className="summary-total amount">{fmt.money(totalMonthlyCommitted(items, today))}</p>
           <p className="hint">{t('recurring.committedHint')}</p>
           {audit.annualTotal > 0 && (
             <p className="summary-remaining">
@@ -51,6 +66,20 @@ export function Recurring() {
             </p>
           )}
         </section>
+
+        {items.some((r) => r.active) && (
+          <section className="card summary" aria-labelledby="recurring-left">
+            <p id="recurring-left" className="summary-label">
+              {t('recurring.leftThisMonth')}
+            </p>
+            {leftThisMonth > 0 ? (
+              <p className="summary-subtotal amount">{fmt.money(leftThisMonth)}</p>
+            ) : (
+              <p className="today-left">{t('recurring.noneLeftThisMonth')}</p>
+            )}
+            <p className="hint">{next ?? t('recurring.noUpcoming')}</p>
+          </section>
+        )}
 
         {items.length > 1 && (
           <div className="segmented" role="radiogroup" aria-label={t('audit.sortLabel')}>
@@ -73,18 +102,36 @@ export function Recurring() {
         <ul className="recurring-list">
           {sorted.map((r) => {
             const c = lookup(r.categoryId);
+            const ended = hasEnded(r, today) || (r.active && !nextCharge(r, today));
+            const left = remainingInstallments(r, today);
+            const nextDate = nextCharge(r, today)?.date;
             return (
-              <li key={r.id} className={`card recurring-item${r.active ? '' : ' paused'}`}>
+              <li
+                key={r.id}
+                className={`card recurring-item${r.active && !ended ? '' : ' paused'}`}
+              >
                 <button type="button" className="recurring-main" onClick={() => setEditing(r)}>
                   <CategoryIcon category={c} />
                   <span className="expense-text">
                     <span className="expense-title">{r.name}</span>
                     <span className="expense-sub">
-                      {t(`recurring.freq.${r.frequency}`)} ·{' '}
-                      {r.active
-                        ? t('recurring.next', { date: fmt.date(nextOccurrence(r, today).date) })
-                        : t('recurring.paused')}
+                      {frequencyLabel(r)} ·{' '}
+                      {ended
+                        ? t('recurring.ended', { date: fmt.date(r.endDate || today) })
+                        : r.active && nextDate
+                          ? t('recurring.next', { date: fmt.date(nextDate) })
+                          : t('recurring.paused')}
                     </span>
+                    {!ended && left !== null && (
+                      <span className="expense-sub">
+                        {left === 1
+                          ? t('recurring.installmentsLeftOne', { date: fmt.date(r.endDate) })
+                          : t('recurring.installmentsLeft', {
+                              n: left,
+                              date: fmt.date(r.endDate),
+                            })}
+                      </span>
+                    )}
                     {review.get(r.id)?.review && (
                       <span className="expense-sub status-warning">
                         {t('audit.review', { months: review.get(r.id)!.monthsActive })}
@@ -93,17 +140,19 @@ export function Recurring() {
                   </span>
                   <span className="amount-col">
                     <span className="amount">{fmt.money(r.amount)}</span>
-                    {r.frequency !== 'monthly' && (
+                    {(r.frequency !== 'monthly' || intervalOf(r) > 1) && (
                       <span className="expense-sub">
                         {t('recurring.perMonth', {
-                          amount: fmt.money(monthlyEquivalent(r.amount, r.frequency)),
+                          amount: fmt.money(
+                            monthlyEquivalent(r.amount, r.frequency, intervalOf(r)),
+                          ),
                         })}
                       </span>
                     )}
-                    {r.frequency !== 'yearly' && (
+                    {(r.frequency !== 'yearly' || intervalOf(r) > 1) && (
                       <span className="expense-sub">
                         {t('audit.perYear', {
-                          amount: fmt.money(annualCost(r.amount, r.frequency)),
+                          amount: fmt.money(annualCost(r.amount, r.frequency, intervalOf(r))),
                         })}
                       </span>
                     )}
@@ -174,6 +223,8 @@ function RecurringForm({
   );
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? 'suscripciones');
   const [frequency, setFrequency] = useState<Frequency>(initial?.frequency ?? 'monthly');
+  const [interval, setEvery] = useState(initial ? intervalOf(initial) : 1);
+  const [endDate, setEndDate] = useState(initial?.endDate ?? '');
   const [chargeDay, setChargeDay] = useState(initial?.chargeDay ?? Number(today.slice(8, 10)));
   const [startDate, setStartDate] = useState(initial?.startDate ?? today);
   const [active, setActive] = useState(initial?.active ?? true);
@@ -184,6 +235,7 @@ function RecurringForm({
     const cents = parseAmount(amount);
     if (!name.trim()) return setError(t('recurring.invalidName'));
     if (!cents || cents <= 0) return setError(t('add.invalidAmount'));
+    if (endDate && endDate < (startDate || today)) return setError(t('recurring.invalidEndDate'));
     const day =
       frequency === 'weekly'
         ? Math.min(7, Math.max(1, chargeDay))
@@ -195,7 +247,9 @@ function RecurringForm({
       categoryId,
       frequency,
       chargeDay: day,
+      interval: Math.min(99, Math.max(1, Math.round(interval) || 1)),
       startDate: startDate || today,
+      endDate,
       active,
     });
     onDone(t('recurring.saved'));
@@ -288,6 +342,32 @@ function RecurringForm({
         </label>
       </div>
       {frequency === 'yearly' && <p className="hint">{t('recurring.startDateHintYearly')}</p>}
+      <div className="row-fields">
+        <label className="field">
+          <span>{t('recurring.interval')}</span>
+          <span className="money-input">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={99}
+              value={interval}
+              onChange={(e) => setEvery(Number(e.target.value))}
+            />
+            <span className="currency">{t(`recurring.unit.${frequency}`)}</span>
+          </span>
+        </label>
+        <label className="field grow">
+          <span>{t('recurring.endDate')}</span>
+          <input
+            type="date"
+            value={endDate}
+            min={startDate || undefined}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
+        </label>
+      </div>
+      <p className="hint">{t('recurring.endDateHint')}</p>
       <label className="check">
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
         <span>{t('recurring.active')}</span>

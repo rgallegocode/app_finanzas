@@ -74,6 +74,7 @@ export function MovementList({
                 <IncomeItem
                   key={m.item.id}
                   income={m.item}
+                  category={m.item.categoryId ? lookup(m.item.categoryId) : null}
                   onOpen={() => navigate(ROUTES.editIncome(m.item.id))}
                   onDelete={() => {
                     const i = m.item;

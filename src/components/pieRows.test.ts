@@ -7,6 +7,7 @@ const cat = (id: string, name: string, color: string): Category => ({
   id,
   name,
   color,
+  kind: 'expense',
   icon: 'help',
   order: 0,
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -50,12 +51,12 @@ describe('pieRows', () => {
   });
 
   it('con más categorías que colores agrupa las pequeñas en gris', () => {
-    const totals = new Map([...Array(10).keys()].map((i) => [`c${i}`, (10 - i) * 100]));
+    const totals = new Map([...Array(18).keys()].map((i) => [`c${i}`, (18 - i) * 100]));
     const rows = pieRows(totals, (id) => cat(id, id, CATEGORY_COLORS[0]!));
     const coloured = rows.filter((r) => !r.grouped);
     expect(coloured).toHaveLength(CATEGORY_COLORS.length - 1);
     expect(new Set(coloured.map((r) => r.color)).size).toBe(coloured.length);
     expect(rows.filter((r) => r.grouped).every((r) => r.color === OTHER_COLOR)).toBe(true);
-    expect(rows.filter((r) => r.grouped).map((r) => r.id)).toEqual(['c7', 'c8', 'c9']);
+    expect(rows.filter((r) => r.grouped).map((r) => r.id)).toEqual(['c15', 'c16', 'c17']);
   });
 });

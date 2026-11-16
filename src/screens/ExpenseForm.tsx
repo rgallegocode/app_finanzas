@@ -47,6 +47,7 @@ export function ExpenseForm({ id, kind: initialKind }: { id: string | null; kind
   const existingIncome = useIncome(isIncome ? id : null);
   const existing = isIncome ? existingIncome : existingExpense;
   const categories = useCategories();
+  const incomeCategories = useCategories('income');
   const recent = useRecentExpenses();
   const recurring = useRecurring();
   const today = todayISO();
@@ -63,7 +64,7 @@ export function ExpenseForm({ id, kind: initialKind }: { id: string | null; kind
   if (existing && loadedId !== existing.id) {
     setLoadedId(existing.id);
     setAmount(centsToInput(existing.amount, settings.locale));
-    if (existingExpense) setCategoryId(existingExpense.categoryId);
+    setCategoryId((existingExpense ?? existingIncome)?.categoryId || null);
     setDate(existing.date);
     setNote(existing.note);
   }
@@ -73,9 +74,12 @@ export function ExpenseForm({ id, kind: initialKind }: { id: string | null; kind
   if (order === null && categories && recent) {
     setOrder(categoriesByUsage(categories, recent, today).map((c) => c.id));
   }
-  const chips = (categories ?? [])
-    .slice()
-    .sort((a, b) => (order ?? []).indexOf(a.id) - (order ?? []).indexOf(b.id));
+  // Los ingresos son pocos y la categoría es opcional: van en su orden, sin reordenar por uso.
+  const chips = isIncome
+    ? (incomeCategories ?? [])
+    : (categories ?? [])
+        .slice()
+        .sort((a, b) => (order ?? []).indexOf(a.id) - (order ?? []).indexOf(b.id));
 
   const title = isIncome
     ? id
@@ -116,7 +120,7 @@ export function ExpenseForm({ id, kind: initialKind }: { id: string | null; kind
     if (!existing) successFeedback();
     const base = { amount: parsed, date: date || today, note: note.trim() };
     if (isIncome) {
-      await saveIncome(db, { ...base, id: existingIncome?.id });
+      await saveIncome(db, { ...base, categoryId: categoryId ?? '', id: existingIncome?.id });
       toast(t('income.saved'));
     } else {
       const data = { ...base, categoryId: categoryId! };
@@ -166,6 +170,7 @@ export function ExpenseForm({ id, kind: initialKind }: { id: string | null; kind
                     checked={kind === k}
                     onChange={() => {
                       setKind(k);
+                      setCategoryId(null);
                       setError(null);
                     }}
                   />
@@ -202,7 +207,7 @@ export function ExpenseForm({ id, kind: initialKind }: { id: string | null; kind
             </span>
           </label>
 
-          {!isIncome && (
+          {chips.length > 0 && (
             <fieldset className="chips">
               <legend className="sr-only">{t('add.category')}</legend>
               {chips.map((c) => {
@@ -219,7 +224,8 @@ export function ExpenseForm({ id, kind: initialKind }: { id: string | null; kind
                       if (document.activeElement === amountRef.current) e.preventDefault();
                     }}
                     onClick={() => {
-                      setCategoryId(c.id);
+                      // En los ingresos la categoría es opcional: tocarla otra vez la quita.
+                      setCategoryId(isIncome && selected ? null : c.id);
                       setError(null);
                     }}
                   >

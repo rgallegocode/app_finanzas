@@ -4,6 +4,7 @@ import { UNKNOWN_CATEGORY } from '../data/defaults';
 import type {
   Budget,
   Category,
+  CategoryKind,
   Expense,
   Holding,
   Income,
@@ -22,11 +23,15 @@ import { useDb } from './session';
 
 /** Hooks reactivos sobre IndexedDB: la UI se actualiza sola al cambiar los datos (local o sincronizados). */
 
-export function useCategories(): Category[] | undefined {
+/** Categorías de gastos (por defecto) o de ingresos, en su orden. */
+export function useCategories(kind: CategoryKind = 'expense'): Category[] | undefined {
   const db = useDb();
   return useLiveQuery(
-    async () => (await db.categories.orderBy('order').toArray()).filter((c) => !c.deleted),
-    [db],
+    async () =>
+      (await db.categories.orderBy('order').toArray()).filter(
+        (c) => !c.deleted && (c.kind ?? 'expense') === kind,
+      ),
+    [db, kind],
   );
 }
 

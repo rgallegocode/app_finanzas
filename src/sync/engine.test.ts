@@ -55,6 +55,8 @@ const alquiler: Recurring = {
   categoryId: 'vivienda',
   frequency: 'monthly',
   chargeDay: 1,
+  interval: 1,
+  endDate: '',
   startDate: '2026-01-01',
   generateFrom: '2026-08-01',
   active: true,
@@ -70,7 +72,8 @@ describe('SyncEngine', () => {
     await a.engine.sync();
 
     expect(store.spreadsheets.size).toBe(1);
-    expect(store.rows('categories')).toHaveLength(10);
+    // 10 de gastos + 5 de ingresos.
+    expect(store.rows('categories')).toHaveLength(15);
     expect(sheetExpenses(store).map((e) => e.amount)).toEqual([320]);
     expect(a.engine.getState()).toMatchObject({ status: 'synced', pending: 0 });
 
@@ -113,7 +116,8 @@ describe('SyncEngine', () => {
     const a = device(store, { offline: () => offline });
     await addExpense(a.db, { date: '2026-11-12', amount: 999, categoryId: 'ocio', note: '' });
     await a.engine.sync();
-    expect(a.engine.getState()).toMatchObject({ status: 'offline', pending: 1 });
+    // El gasto y las 5 categorías de ingreso iniciales, que esperan a subir.
+    expect(a.engine.getState()).toMatchObject({ status: 'offline', pending: 6 });
     offline = false;
     await a.engine.sync();
     expect(a.engine.getState()).toMatchObject({ status: 'synced', pending: 0 });

@@ -1,4 +1,4 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Transaction } from 'dexie';
 import type {
   Budget,
   Category,
@@ -10,7 +10,7 @@ import type {
   Setting,
 } from '../domain/types';
 import type { TableName } from '../sync/sheetSchema';
-import { defaultCategories } from './defaults';
+import { defaultCategories, defaultIncomeCategories } from './defaults';
 
 /**
  * Cola de cambios pendientes de subir a Google Sheets. Una entrada por fila (id = tabla|clave):
@@ -62,9 +62,51 @@ export class FinanzasDB extends Dexie {
     this.version(3).stores({ incomes: 'id, date' });
     // v4: ajustes sincronizados (objetivo de ahorro).
     this.version(4).stores({ settings: 'id' });
-    this.on('populate', (tx) => {
-      void tx.table('categories').bulkAdd(defaultCategories());
+    // v5: categorías de ingreso (Category.kind, Income.categoryId) y recurrentes cada N periodos
+    // o con fecha de fin. Los registros guardados se completan con los valores de siempre.
+    this.version(5)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx
+          .table('categories')
+          .toCollection()
+          .modify((c: Partial<Category>) => {
+            c.kind ??= 'expense';
+          });
+        await tx
+          .table('incomes')
+          .toCollection()
+          .modify((i: Partial<Income>) => {
+            i.categoryId ??= '';
+          });
+        await tx
+          .table('recurring')
+          .toCollection()
+          .modify((r: Partial<Recurring>) => {
+            r.interval ??= 1;
+            r.endDate ??= '';
+          });
+        await this.seedIncomeCategories(tx);
+      });
+    this.on('populate', async (tx) => {
+      await tx.table('categories').bulkAdd(defaultCategories());
+      await this.seedIncomeCategories(tx);
     });
+  }
+
+  /**
+   * Crea las categorías de ingreso iniciales y las deja en la cola: si no, la primera
+   * sincronización con una hoja que aún no las tiene las borraría en local. Si en la hoja ya
+   * existen (o se borraron), la versión de la hoja gana o empata y no se duplica nada.
+   */
+  private async seedIncomeCategories(tx: Transaction): Promise<void> {
+    const existing = new Set(await tx.table('categories').toCollection().primaryKeys());
+    const rows = defaultIncomeCategories().filter((c) => !existing.has(c.id));
+    await tx.table('categories').bulkAdd(rows);
+    if (this.tracksChanges)
+      await tx
+        .table('outbox')
+        .bulkPut(rows.map((r) => ({ id: `categories|${r.id}`, table: 'categories', key: r.id })));
   }
 
   table4(name: TableName) {

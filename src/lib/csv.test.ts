@@ -14,6 +14,7 @@ const cats: Category[] = [
   {
     id: 'c',
     name: 'Cafés',
+    kind: 'expense',
     icon: 'coffee',
     color: '#000',
     order: 0,
@@ -122,6 +123,7 @@ describe('incomesToCsv', () => {
           id: 'i1',
           date: '2026-11-01',
           amount: 215000,
+          categoryId: '',
           note: 'Nómina',
           createdAt: '',
           updatedAt: '',

@@ -10,6 +10,8 @@ const alquiler: Recurring = {
   categoryId: 'vivienda',
   frequency: 'monthly',
   chargeDay: 1,
+  interval: 1,
+  endDate: '',
   startDate: '2026-01-01',
   generateFrom: '2026-09-01',
   active: true,
@@ -29,6 +31,21 @@ describe('generateDueExpenses', () => {
       recurringId: 'alquiler',
       note: 'Alquiler',
     });
+  });
+
+  it('se detiene en la fecha de fin y respeta el intervalo', () => {
+    expect(
+      ids(generateDueExpenses([{ ...alquiler, endDate: '2026-10-15' }], new Set(), '2026-11-12')),
+    ).toEqual(['alquiler-2026-09', 'alquiler-2026-10']);
+    expect(
+      ids(
+        generateDueExpenses(
+          [{ ...alquiler, interval: 2, generateFrom: '2026-01-01' }],
+          new Set(),
+          '2026-06-12',
+        ),
+      ),
+    ).toEqual(['alquiler-2026-01', 'alquiler-2026-03', 'alquiler-2026-05']);
   });
 
   it('no genera cobros futuros', () => {
@@ -69,6 +86,8 @@ describe('generateDueExpenses', () => {
       id: 'prime',
       frequency: 'yearly',
       chargeDay: 15,
+      interval: 1,
+      endDate: '',
       startDate: '2024-03-15',
       generateFrom: '2024-03-01',
     };
@@ -82,6 +101,8 @@ describe('generateDueExpenses', () => {
       id: 'gym',
       frequency: 'weekly',
       chargeDay: 1,
+      interval: 1,
+      endDate: '',
       generateFrom: '2026-11-02',
     };
     expect(ids(generateDueExpenses([semanal], new Set(), '2026-11-12'))).toEqual([

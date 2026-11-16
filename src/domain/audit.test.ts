@@ -9,6 +9,8 @@ const rec = (over: Partial<Recurring>): Recurring => ({
   categoryId: 'suscripciones',
   frequency: 'monthly',
   chargeDay: 1,
+  interval: 1,
+  endDate: '',
   startDate: '2026-01-01',
   active: true,
   generateFrom: '2026-01-01',
