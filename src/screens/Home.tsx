@@ -35,6 +35,17 @@ import { monthOf, todayISO } from '../lib/dates';
 
 const PAGE_SIZE = 30;
 
+/** Qué movimientos se ven en la lista de Inicio. */
+type MovementFilter = 'all' | 'expense' | 'income';
+const FILTERS: {
+  value: MovementFilter;
+  label: 'home.filterAll' | 'home.filterExpenses' | 'home.filterIncomes';
+}[] = [
+  { value: 'all', label: 'home.filterAll' },
+  { value: 'expense', label: 'home.filterExpenses' },
+  { value: 'income', label: 'home.filterIncomes' },
+];
+
 /**
  * Inicio: lo gastado en el mes (la cifra grande), lo que aún puedes gastar, el dinero del mes, el reparto por categoría y todos los
  * movimientos por días (paginados). Las cifras de detalle viven en la pestaña Detalles.
@@ -49,6 +60,9 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   // Páginas cargadas: se recuerda al volver de editar un gasto, igual que el scroll.
   const [pages, setPages] = useHistoryState('pages', 1);
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<MovementFilter>('all');
+  const showExpenses = filter !== 'income';
+  const showIncomes = filter !== 'expense';
   const [goalOpen, setGoalOpen] = useState(false);
   const searching = query.trim().length > 0;
   const all = useAllExpenses(searching);
@@ -76,12 +90,18 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
     todaySpent: sumAmounts(list.filter((e) => e.date === today && !e.recurringId)),
   });
 
-  const results = searching ? searchExpenses(all ?? [], query, lookup) : [];
-  const incomeResults = searching ? searchIncomes(allIncomes ?? [], query, lookup) : [];
+  const results = searching && showExpenses ? searchExpenses(all ?? [], query, lookup) : [];
+  const incomeResults =
+    searching && showIncomes ? searchIncomes(allIncomes ?? [], query, lookup) : [];
   const found = results.length + incomeResults.length;
+  // El filtro solo afecta a la lista: el resumen del mes sigue contando todo.
   const { days, total } = searching
     ? groupMovementsByDay(results, incomeResults)
-    : groupMovementsByDay(list, incomeList, pages * PAGE_SIZE);
+    : groupMovementsByDay(
+        showExpenses ? list : [],
+        showIncomes ? incomeList : [],
+        pages * PAGE_SIZE,
+      );
   const shown = Math.min(total, pages * PAGE_SIZE);
   const loaded = expenses !== undefined && incomes !== undefined;
   // La tarjeta espera a todo lo que usa el cálculo: si no, la cifra salta mientras carga.
@@ -246,6 +266,21 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
               </button>
             )}
           </div>
+          {loaded && (
+            <div className="segmented" role="radiogroup" aria-label={t('home.filterLabel')}>
+              {FILTERS.map((f) => (
+                <label key={f.value} className={filter === f.value ? 'selected' : undefined}>
+                  <input
+                    type="radio"
+                    name="movement-filter"
+                    checked={filter === f.value}
+                    onChange={() => setFilter(f.value)}
+                  />
+                  {t(f.label)}
+                </label>
+              ))}
+            </div>
+          )}
           {searching ? (
             <p className="hint" role="status">
               {found > 0
@@ -253,7 +288,16 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
                 : t('search.empty', { query: query.trim() })}
             </p>
           ) : (
-            loaded && total === 0 && <p className="empty">{t('home.empty')}</p>
+            loaded &&
+            total === 0 && (
+              <p className="empty">
+                {filter === 'expense'
+                  ? t('home.emptyExpenses')
+                  : filter === 'income'
+                    ? t('home.emptyIncomes')
+                    : t('home.empty')}
+              </p>
+            )
           )}
           <MovementList days={days} lookup={lookup} />
           {!searching && shown < total && (

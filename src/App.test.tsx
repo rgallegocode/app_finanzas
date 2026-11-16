@@ -261,6 +261,23 @@ describe('App (modo demo)', () => {
     expect(await screen.findByText(/Ningún movimiento coincide/)).toBeTruthy();
   });
 
+  it('filtra Movimientos por gastos o ingresos, también al buscar', async () => {
+    const user = await openDemo();
+    const earned = () => screen.queryAllByLabelText(/^Ingresado/);
+    const spent = () => screen.queryAllByLabelText(/^Total del día/);
+    expect(spent().length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('radio', { name: 'Ingresos' }));
+    expect(spent().length).toBe(0);
+    expect(earned().length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('radio', { name: 'Gastos' }));
+    expect(earned().length).toBe(0);
+    expect(spent().length).toBeGreaterThan(0);
+    await user.type(screen.getByLabelText('Buscar movimientos'), 'nómina');
+    expect(await screen.findByText(/Ningún movimiento coincide/)).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: 'Todo' }));
+    expect(await screen.findByText(/\d+ resultados?/)).toBeTruthy();
+  });
+
   it('enseña la cartera de inversiones y el detalle de un fondo', async () => {
     const user = await openDemo();
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
