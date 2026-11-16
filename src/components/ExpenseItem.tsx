@@ -35,26 +35,36 @@ export function ExpenseItem({
   );
 }
 
-/** Fila de ingreso: igual que la de gasto, con el importe en verde y en positivo. */
+/**
+ * Fila de ingreso: igual que la de gasto, con el importe en verde y en positivo. Sin categoría
+ * (los ingresos de antes de que existieran) lleva el icono genérico de ingreso.
+ */
 export function IncomeItem({
   income,
+  category,
   onOpen,
   onDelete,
 }: {
   income: Income;
+  category: Category | null;
   onOpen: () => void;
   onDelete: () => void;
 }) {
-  const label = income.note || t('income.untitled');
+  const label = income.note || category?.name || t('income.untitled');
   const amount = `+${fmt.money(income.amount)}`;
   return (
     <MovementRow
       icon={
-        <span className="cat-icon income-icon" aria-hidden>
-          <HandCoins size={22} />
-        </span>
+        category ? (
+          <CategoryIcon category={category} />
+        ) : (
+          <span className="cat-icon income-icon" aria-hidden>
+            <HandCoins size={22} />
+          </span>
+        )
       }
       title={label}
+      sub={income.note && category ? category.name : undefined}
       amount={amount}
       positive
       ariaLabel={`${t('income.untitled')}: ${label}, ${amount}`}

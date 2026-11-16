@@ -20,7 +20,7 @@ export interface PieRow {
  * Filas del gráfico circular, de mayor a menor:
  * - Las categorías que se muestran con el mismo nombre (p. ej. varias borradas que salen como
  *   «Sin categoría», o duplicadas por la sincronización) se suman en una sola.
- * - Cada porción lleva un color distinto: la paleta tiene 8 y hay más categorías, así que dos
+ * - Cada porción lleva un color distinto: la paleta tiene 16 y puede haber más categorías, así que dos
  *   podían salir iguales y parecer una dentro de otra. Se respeta el color propio si está libre.
  * - Si hay más categorías que colores, las más pequeñas se juntan en una porción gris «Otras».
  */

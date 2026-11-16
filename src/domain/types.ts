@@ -16,8 +16,12 @@ export interface Syncable {
   deleted: boolean;
 }
 
+/** Una categoría es de gastos o de ingresos (nómina, freelance…). */
+export type CategoryKind = 'expense' | 'income';
+
 export interface Category extends Syncable {
   name: string;
+  kind: CategoryKind;
   /** Clave de un icono SVG del catálogo (src/components/categoryIcons.ts). */
   icon: string;
   color: string;
@@ -39,6 +43,8 @@ export interface Expense extends Syncable {
 export interface Income extends Syncable {
   date: ISODate;
   amount: Cents;
+  /** Categoría de ingreso; vacío ('') si no tiene (los ingresos anteriores a las categorías). */
+  categoryId: string;
   note: string;
   createdAt: string;
 }
@@ -61,7 +67,14 @@ export interface Recurring extends Syncable {
    * anual: el mes del cobro es el de `startDate`.
    */
   chargeDay: number;
+  /**
+   * Cada cuántos periodos se cobra (1 = todos; 3 con mensual = trimestral). Se cuenta desde el
+   * primer cobro en o después de `startDate`.
+   */
+  interval: number;
   startDate: ISODate;
+  /** Último día en que puede haber cobro (pagos a plazos); vacío ('') si no termina. */
+  endDate: ISODate | '';
   active: boolean;
   /**
    * No se generan cobros anteriores a esta fecha. Se fija al crear el recurrente (inicio del

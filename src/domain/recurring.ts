@@ -1,5 +1,5 @@
 import { addDays, isoWeekday, monthOf } from '../lib/dates';
-import { nextOccurrence } from './schedule';
+import { nextCharge } from './schedule';
 import {
   BASELINE_TIMESTAMP,
   type Expense,
@@ -41,8 +41,8 @@ export function generateDueExpenses(
     let from = r.generateFrom > r.startDate ? r.generateFrom : r.startDate;
     // Límite de seguridad: nunca más de ~10 años de cobros semanales en una pasada.
     for (let guard = 0; guard < 600; guard++) {
-      const occ = nextOccurrence(r, from);
-      if (occ.date > today) break;
+      const occ = nextCharge(r, from);
+      if (!occ || occ.date > today) break;
       const id = recurringExpenseId(r.id, occ.period);
       if (!existingIds.has(id)) {
         out.push({

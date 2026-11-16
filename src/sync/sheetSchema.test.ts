@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Expense, InvestmentOp, Recurring } from '../domain/types';
+import type { Category, Expense, InvestmentOp, Recurring } from '../domain/types';
 import {
+  categoriesSchema,
   columnLetter,
   dataRange,
   expensesSchema,
@@ -57,6 +58,8 @@ describe('codec de filas', () => {
       categoryId: 'suscripciones',
       frequency: 'yearly',
       chargeDay: 3,
+      interval: 1,
+      endDate: '',
       startDate: '2026-02-03',
       active: false,
       generateFrom: '2026-02-01',
@@ -67,6 +70,45 @@ describe('codec de filas', () => {
     expect(row[4]).toBe('anual');
     expect(row[7]).toBe('no');
     expect(recurringSchema.fromRow(row)).toEqual(r);
+    const plazos = { ...r, frequency: 'monthly' as const, interval: 3, endDate: '2027-02-03' };
+    expect(recurringSchema.fromRow(recurringSchema.toRow(plazos))).toEqual(plazos);
+  });
+
+  it('filas antiguas (formato 4) sin las columnas nuevas', () => {
+    const rec = recurringSchema.fromRow([
+      'x',
+      'Luz',
+      60,
+      'vivienda',
+      'mensual',
+      5,
+      '2026-01-01',
+      'sí',
+      '2026-01-01',
+      't',
+      '',
+    ]);
+    expect(rec).toMatchObject({ interval: 1, endDate: '' });
+    expect(categoriesSchema.fromRow(['c', 'Cafés', 'coffee', '#000', 0, 't', ''])?.kind).toBe(
+      'expense',
+    );
+    expect(incomesSchema.fromRow(['i', '2026-11-01', 10, 'n', 't', 't', ''])?.categoryId).toBe('');
+  });
+
+  it('categorías de ingreso', () => {
+    const c: Category = {
+      id: 'ingreso-nomina',
+      name: 'Nómina',
+      kind: 'income',
+      icon: 'briefcase',
+      color: '#4f6b4a',
+      order: 0,
+      updatedAt: 't',
+      deleted: false,
+    };
+    const row = categoriesSchema.toRow(c);
+    expect(row[7]).toBe('ingreso');
+    expect(categoriesSchema.fromRow(row)).toEqual(c);
   });
 });
 
@@ -152,6 +194,7 @@ describe('incomesSchema', () => {
       id: 'i1',
       date: '2026-11-28',
       amount: 215000,
+      categoryId: 'ingreso-nomina',
       note: 'Nómina',
       createdAt: '2026-11-28T08:00:00.000Z',
       updatedAt: '2026-11-28T08:00:00.000Z',

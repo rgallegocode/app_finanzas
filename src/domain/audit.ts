@@ -1,4 +1,5 @@
 import { parseISODate } from '../lib/dates';
+import { hasEnded, intervalOf } from './schedule';
 import type { Cents, Frequency, ISODate, Recurring } from './types';
 
 /** Categoría por defecto de las suscripciones (src/data/defaults.ts). */
@@ -6,15 +7,16 @@ export const SUBSCRIPTIONS_CATEGORY = 'suscripciones';
 /** A partir de cuántos meses activa se pregunta «¿sigues usando esto?». */
 export const REVIEW_AFTER_MONTHS = 6;
 
-/** Coste de un año: mensual × 12, semanal × 52. */
-export function annualCost(amount: Cents, frequency: Frequency): Cents {
+/** Coste de un año: mensual × 12, semanal × 52, dividido entre el intervalo (cada N periodos). */
+export function annualCost(amount: Cents, frequency: Frequency, interval = 1): Cents {
+  const step = Math.max(1, interval);
   switch (frequency) {
     case 'monthly':
-      return amount * 12;
+      return Math.round((amount * 12) / step);
     case 'yearly':
-      return amount;
+      return Math.round(amount / step);
     case 'weekly':
-      return amount * 52;
+      return Math.round((amount * 52) / step);
   }
 }
 
@@ -44,12 +46,12 @@ export interface SubscriptionAudit {
 
 export function subscriptionAudit(recurring: Recurring[], today: ISODate): SubscriptionAudit {
   const items = recurring
-    .filter((r) => r.active && !r.deleted)
+    .filter((r) => r.active && !r.deleted && !hasEnded(r, today))
     .map((r) => {
       const monthsActive = Math.max(0, monthsBetween(r.startDate, today));
       return {
         recurring: r,
-        annual: annualCost(r.amount, r.frequency),
+        annual: annualCost(r.amount, r.frequency, intervalOf(r)),
         monthsActive,
         review: r.categoryId === SUBSCRIPTIONS_CATEGORY && monthsActive >= REVIEW_AFTER_MONTHS,
       };

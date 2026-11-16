@@ -105,7 +105,7 @@ export async function budgetAlertFor(
 
 export async function saveIncome(
   db: FinanzasDB,
-  data: Pick<Income, 'date' | 'amount' | 'note'> & { id?: string },
+  data: Pick<Income, 'date' | 'amount' | 'note' | 'categoryId'> & { id?: string },
 ): Promise<void> {
   const existing = data.id ? await db.incomes.get(data.id) : undefined;
   const now = nowISO();
@@ -139,8 +139,9 @@ export async function saveRecurring(
   let generateFrom = existing?.generateFrom ?? periodStart(data.frequency, today);
   // Al reanudar uno pausado no se rellenan los cobros del tiempo en pausa.
   if (existing && !existing.active && data.active) generateFrom = today;
-  // Si cambia la frecuencia, se empieza a contar en el periodo actual.
-  if (existing && existing.frequency !== data.frequency)
+  // Si cambia la frecuencia o cada cuánto se cobra, se empieza a contar en el periodo actual
+  // (si no, al pasar de «cada 3 meses» a «cada mes» se rellenarían los meses saltados).
+  if (existing && (existing.frequency !== data.frequency || existing.interval !== data.interval))
     generateFrom = periodStart(data.frequency, today);
   const record: Recurring = {
     ...data,
@@ -215,12 +216,13 @@ export async function copyBudgetFromPreviousMonth(
 
 export async function saveCategory(
   db: FinanzasDB,
-  data: Pick<Category, 'name' | 'icon' | 'color'> & { id?: string },
+  data: Pick<Category, 'name' | 'icon' | 'color' | 'kind'> & { id?: string },
 ): Promise<void> {
   const all = await db.categories.toArray();
   const existing = all.find((c) => c.id === data.id);
   const order =
-    existing?.order ?? Math.max(-1, ...all.filter((c) => !c.deleted).map((c) => c.order)) + 1;
+    existing?.order ??
+    Math.max(-1, ...all.filter((c) => !c.deleted && c.kind === data.kind).map((c) => c.order)) + 1;
   await save(db, 'categories', [
     { ...existing, ...data, id: data.id ?? newId(), order, updatedAt: nowISO(), deleted: false },
   ]);

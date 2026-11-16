@@ -18,7 +18,7 @@ const LEGACY_PALETTE = [
   '#0f766e',
 ];
 
-/** Posición (0…7) en la paleta del color guardado. Cualquier otro valor cae de forma estable en ella. */
+/** Posición (0…15) en la paleta del color guardado. Cualquier otro valor cae de forma estable en ella. */
 export function categoryColorIndex(stored: string): number {
   const hex = stored.trim().toLowerCase();
   let i = CATEGORY_COLORS.indexOf(hex);

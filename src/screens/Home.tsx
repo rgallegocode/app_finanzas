@@ -26,7 +26,9 @@ import {
   SAVINGS_GOAL_KEY,
   type MonthClose,
 } from '../domain/goal';
+import { nextCharges } from '../domain/schedule';
 import { searchExpenses, searchIncomes } from '../domain/search';
+import { nextChargeText } from '../app/recurringText';
 import { groupMovementsByDay, sumAmounts, totalsByCategory } from '../domain/stats';
 import type { MonthKey } from '../domain/types';
 import { monthOf, todayISO } from '../lib/dates';
@@ -60,6 +62,8 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   const budgeted = sumAmounts(budgets ?? []);
   const goal = parseGoal(goalText);
   const past = month < monthOf(today);
+  const recurringLeft = pendingRecurring(recurring ?? [], today);
+  const next = nextChargeText(nextCharges(recurring ?? [], today));
   const s = homeSummary({
     month,
     today,
@@ -68,12 +72,12 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
     recurringSpent: sumAmounts(list.filter((e) => e.recurringId)),
     budgeted,
     goal,
-    pendingRecurring: pendingRecurring(recurring ?? [], today),
+    pendingRecurring: recurringLeft,
     todaySpent: sumAmounts(list.filter((e) => e.date === today && !e.recurringId)),
   });
 
   const results = searching ? searchExpenses(all ?? [], query, lookup) : [];
-  const incomeResults = searching ? searchIncomes(allIncomes ?? [], query) : [];
+  const incomeResults = searching ? searchIncomes(allIncomes ?? [], query, lookup) : [];
   const found = results.length + incomeResults.length;
   const { days, total } = searching
     ? groupMovementsByDay(results, incomeResults)
@@ -171,16 +175,33 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
                 )}
               </p>
             )}
-            {s.balance !== null && (
+            {summaryReady && (s.balance !== null || recurringLeft > 0) && (
               <dl className="available-stats">
-                <div className="stat-row">
-                  <dt>{t('home.balance')}</dt>
-                  <dd className={`amount ${s.balance >= 0 ? 'status-ok' : 'status-over'}`}>
-                    {fmt.money(s.balance)}
-                  </dd>
-                </div>
+                {s.balance !== null && (
+                  <div className="stat-row">
+                    <dt>{t('home.balance')}</dt>
+                    <dd className={`amount ${s.balance >= 0 ? 'status-ok' : 'status-over'}`}>
+                      {fmt.money(s.balance)}
+                    </dd>
+                  </div>
+                )}
+                {recurringLeft > 0 && (
+                  <div className="stat-row">
+                    <dt>
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => navigate(ROUTES.recurring)}
+                      >
+                        {t('home.recurringLeft')}
+                      </button>
+                    </dt>
+                    <dd className="amount">{fmt.money(recurringLeft)}</dd>
+                  </div>
+                )}
               </dl>
             )}
+            {summaryReady && next && <p className="hint next-charge">{next}</p>}
           </section>
         )}
 

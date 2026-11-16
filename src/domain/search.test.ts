@@ -58,6 +58,7 @@ describe('searchIncomes', () => {
     id: note,
     date,
     amount: cents,
+    categoryId: '',
     note,
     createdAt: `${date}T10:00:00.000Z`,
     updatedAt: '',

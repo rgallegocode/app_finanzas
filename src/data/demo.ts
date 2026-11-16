@@ -7,7 +7,7 @@ import type { Budget, Expense, Holding, Income, InvestmentOp, Recurring } from '
 import { BASELINE_TIMESTAMP } from '../domain/types';
 import { addDays, addMonths, currentMonth, todayISO } from '../lib/dates';
 import type { FinanzasDB } from './db';
-import { defaultCategories } from './defaults';
+import { defaultCategories, defaultIncomeCategories } from './defaults';
 import { currentLanguage, type Language } from '../i18n/language';
 
 /** Generador pseudoaleatorio con semilla: la demo es siempre igual de realista y estable. */
@@ -50,6 +50,8 @@ const RECURRING_NAMES_EN: Record<string, string> = {
   ia: 'AI subscription',
   gimnasio: 'Gym',
   dominio: 'Web domain',
+  movil: 'Phone (instalments)',
+  seguro: 'Car insurance',
 };
 
 const TEXT = {
@@ -65,6 +67,8 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     categoryId: 'vivienda',
     frequency: 'monthly',
     chargeDay: 1,
+    interval: 1,
+    endDate: '',
     startDate: '2024-09-01',
     active: true,
     updatedAt: BASELINE_TIMESTAMP,
@@ -77,6 +81,8 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     categoryId: 'vivienda',
     frequency: 'monthly',
     chargeDay: 8,
+    interval: 1,
+    endDate: '',
     startDate: '2024-09-08',
     active: true,
     updatedAt: BASELINE_TIMESTAMP,
@@ -89,6 +95,8 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     categoryId: 'suscripciones',
     frequency: 'monthly',
     chargeDay: 5,
+    interval: 1,
+    endDate: '',
     startDate: '2023-02-05',
     active: true,
     updatedAt: BASELINE_TIMESTAMP,
@@ -101,6 +109,8 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     categoryId: 'suscripciones',
     frequency: 'monthly',
     chargeDay: 14,
+    interval: 1,
+    endDate: '',
     startDate: '2025-06-14',
     active: true,
     updatedAt: BASELINE_TIMESTAMP,
@@ -113,6 +123,8 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     categoryId: 'salud',
     frequency: 'monthly',
     chargeDay: 3,
+    interval: 1,
+    endDate: '',
     startDate: '2025-01-03',
     active: true,
     updatedAt: BASELINE_TIMESTAMP,
@@ -125,7 +137,38 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     categoryId: 'suscripciones',
     frequency: 'yearly',
     chargeDay: 20,
+    interval: 1,
+    endDate: '',
     startDate: '2024-03-20',
+    active: true,
+    updatedAt: BASELINE_TIMESTAMP,
+    deleted: false,
+  },
+  // Pago a plazos: las fechas se fijan al crear la demo (ver seedDemo).
+  {
+    id: 'movil',
+    name: 'Móvil (plazos)',
+    amount: 4163,
+    categoryId: 'compras-online',
+    frequency: 'monthly',
+    chargeDay: 28,
+    interval: 1,
+    endDate: '',
+    startDate: '',
+    active: true,
+    updatedAt: BASELINE_TIMESTAMP,
+    deleted: false,
+  },
+  {
+    id: 'seguro',
+    name: 'Seguro del coche',
+    amount: 9800,
+    categoryId: 'transporte',
+    frequency: 'monthly',
+    chargeDay: 25,
+    interval: 3,
+    endDate: '',
+    startDate: '2025-02-25',
     active: true,
     updatedAt: BASELINE_TIMESTAMP,
     deleted: false,
@@ -137,6 +180,8 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     categoryId: 'suscripciones',
     frequency: 'monthly',
     chargeDay: 22,
+    interval: 1,
+    endDate: '',
     startDate: '2024-01-22',
     active: false,
     updatedAt: BASELINE_TIMESTAMP,
@@ -272,6 +317,11 @@ export async function seedDemo(
 
   const recurring: Recurring[] = DEMO_RECURRING.map((r) => ({
     ...r,
+    // El móvil: 12 cuotas que empezaron hace 4 meses.
+    ...(r.id === 'movil' && {
+      startDate: `${addMonths(month, -4)}-01`,
+      endDate: `${addMonths(month, 7)}-28`,
+    }),
     name: lang === 'en' ? (RECURRING_NAMES_EN[r.id] ?? r.name) : r.name,
     generateFrom: start,
   }));
@@ -295,6 +345,7 @@ export async function seedDemo(
     id: `nomina-${m}`,
     date: `${m}-01`,
     amount: 215000,
+    categoryId: 'ingreso-nomina',
     note: TEXT[lang].salary,
     createdAt: `${m}-01T08:00:00.000Z`,
     updatedAt: BASELINE_TIMESTAMP,
@@ -332,7 +383,7 @@ export async function seedDemo(
     });
     await db.holdings.bulkPut(holdings);
     await db.investmentOps.bulkPut(ops);
-    await db.categories.bulkPut(defaultCategories(lang));
+    await db.categories.bulkPut([...defaultCategories(lang), ...defaultIncomeCategories(lang)]);
     await db.expenses.bulkPut(expenses);
     await db.recurring.bulkPut(recurring);
     await db.budgets.bulkPut(budgets);
