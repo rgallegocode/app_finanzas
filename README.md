@@ -1,193 +1,260 @@
-<img src="public/logo.png" width="96" alt="Logo de Ducado: una ardilla abrazando un ducado de oro">
+<div align="center">
+
+<img src="docs/screenshots/hero.webp" alt="Ducado: five phone screens showing spending by category, the add-expense form, the home summary and the investment projection, in light and dark mode">
 
 # Ducado
 
-## Cómo se usa
+**An offline-first personal finance PWA with conflict-free sync to the user's own Google Sheet.**<br>
+No backend, no database, €0 infrastructure, and nobody but you can read your data.
 
-1. Abre **[rgallegocode.github.io/app_finanzas](https://rgallegocode.github.io/app_finanzas/)**.
-2. Pulsa **Entrar con Google**. Ya está: no hay que instalar ni configurar nada.
+[![CI](https://github.com/rgallegocode/app_finanzas/actions/workflows/ci.yml/badge.svg)](https://github.com/rgallegocode/app_finanzas/actions/workflows/ci.yml)
+[![Deploy](https://github.com/rgallegocode/app_finanzas/actions/workflows/deploy.yml/badge.svg)](https://github.com/rgallegocode/app_finanzas/actions/workflows/deploy.yml)
+![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-offline--first-2f5d50)
+[![License: MIT](https://img.shields.io/badge/license-MIT-8a6532)](LICENSE)
 
-Opcional: en el móvil, «Añadir a pantalla de inicio» para tenerla como una app. ¿Solo quieres curiosear? Pulsa «Probar la demo».
+### [Try the live demo →](https://rgallegocode.github.io/app_finanzas/)
+
+<sub>Open it and tap <b>Sign in with Google</b>: nothing to install or configure. Just browsing? Tap <b>Try the demo</b> for realistic sample data, in English or Spanish.</sub>
+
+</div>
 
 ---
 
-**PWA offline-first de finanzas personales (React, TypeScript) con sincronización sin conflictos sobre Google Sheets API y OAuth en cliente; coste de infraestructura 0 €.**
+## At a glance
 
-Apunta un gasto en menos de 5 segundos, mira en qué se te va el dinero cada mes, fija un objetivo de ahorro y sigue tus fondos indexados con precios que se actualizan solos. Tus datos se guardan en una hoja de cálculo **de tu propio Google Drive**: la app no tiene servidor ni base de datos, así que nadie (ni siquiera quien la desarrolla) puede verlos.
+|                          |                                                                                                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **What it is**           | A mobile-first expense tracker, budget planner and index-fund portfolio tracker, installable as an app and fully usable offline.                                                              |
+| **The interesting part** | A hand-written sync engine that merges several devices into a Google Sheet with no server: client-side UUIDs, last-write-wins, tombstones and deterministic ids.                              |
+| **Architecture**         | Static site on GitHub Pages → the browser talks straight to Google APIs with OAuth 2.0 (GIS). IndexedDB is the source of truth on each device.                                                |
+| **Privacy by design**    | Requests only the `drive.file` scope: the app can see the one spreadsheet it creates, never the rest of your Drive.                                                                           |
+| **Quality**              | 220 unit and UI tests (pure domain logic, a multi-device sync simulation, full UI flows) plus Playwright layout tests on 7 screen sizes. `main` is protected: nothing merges until CI passes. |
+| **Footprint**            | ~160 KB of JavaScript gzipped. No UI library, no router library, no analytics.                                                                                                                |
 
-<p>
-  <img src="docs/screenshots/light-2-home.webp" width="200" alt="Inicio: total del mes, gasto por categoría y presupuesto restante">
-  <img src="docs/screenshots/light-3-add.webp" width="200" alt="Añadir gasto: importe, categoría y guardar">
-  <img src="docs/screenshots/light-5-budget.webp" width="200" alt="Presupuesto por categoría con barras de progreso">
-  <img src="docs/screenshots/dark-6-recurring.webp" width="200" alt="Gastos recurrentes en modo oscuro">
+## Log an expense in under 5 seconds
+
+<img src="docs/screenshots/add-expense.webp" width="260" align="right" alt="Animation: tap +, type 4.50, pick Coffee, save. A toast warns that 83% of the coffee budget is used with 14 days to go.">
+
+Amount → category → keyboard ✓. Built for one hand: the numeric keyboard opens by itself, picking a category does not close it, the Save button sticks right above the keyboard, and categories are sorted by how often you use them.
+
+The moment you save, the app checks your budget and tells you if you are about to overspend: _“Coffee: 83% of the budget used with 14 days to go”_.
+
+Everything after that happens in the background: the expense lands in IndexedDB instantly, joins an outbox queue and is pushed to your Google Sheet when there is a connection.
+
+<br clear="right">
+
+## Features
+
+- **Home:** what you spent this month, how much is left, **how much you can spend today** and whether you are ahead of or behind your expected pace.
+- **Budgets** per category and month, with green / amber / red progress bars and one-tap “copy last month”.
+- **Recurring expenses** (monthly, yearly, weekly) that generate themselves each period, with the yearly cost of your subscriptions and a nudge on old ones: _“Active for 45 months. Still using it?”_.
+- **Income and savings goal (“pay yourself first”):** a % of income or a fixed amount, discounting the recurring bills still to come.
+- **Insights:** spending by category as a donut chart (tap a slice to see its expenses), 12-month savings-rate chart, 6-month spending trend, categories rising above your average, and the **latte factor** (small frequent purchases projected over a year).
+- **Investments:** index funds, ETFs and ETPs with current value, gain, **annualised return (IRR)**, portfolio weight and a 30-year compound-interest projection. Prices update on their own.
+- **Net worth:** account balance kept up to date with every entry, plus the value of your investments.
+- **Self-healing sync:** network or Google hiccups retry on their own (10 s, 30 s, 1 min…) and the one-hour Google token is renewed on your next tap before it expires. “Reconnect” only shows up when Google genuinely needs you.
+- **Search** across your whole history, **CSV export**, and “open my data in Google Sheets”.
+- **English and Spanish UI**, switchable in Settings, with locale-aware currency, dates and number input.
+- **Installable** from the Home screen, with step-by-step instructions on iPhone and iPad.
+- **Mobile-first layout** checked automatically from 320 px phones to desktop. Light and dark themes, keyboard and screen-reader accessible.
+
+<p align="center">
+  <img src="docs/screenshots/light-home.webp" width="190" alt="Home: spent this month, what you can spend today and spending by category">
+  <img src="docs/screenshots/light-pie.webp" width="190" alt="Insights: donut chart of spending by category">
+  <img src="docs/screenshots/light-savings.webp" width="190" alt="Insights: savings rate over the last 12 months against your goal">
+  <img src="docs/screenshots/light-budget.webp" width="190" alt="Budget per category with progress bars">
+</p>
+<p align="center">
+  <img src="docs/screenshots/light-recurring.webp" width="190" alt="Recurring expenses with monthly and yearly cost">
+  <img src="docs/screenshots/light-projection.webp" width="190" alt="Investment projection: monthly contribution, annual return and a 30-year chart">
+  <img src="docs/screenshots/dark-home.webp" width="190" alt="Home screen in dark mode">
+  <img src="docs/screenshots/light-settings.webp" width="190" alt="Settings with the English / Spanish language switch">
 </p>
 
-## Qué hace
+## Architecture
 
-- **Apuntar rápido, con una mano:** importe → categoría → ✓ del teclado. El teclado numérico se abre solo, elegir categoría no lo cierra y el botón Guardar queda pegado encima del teclado. Las categorías salen ordenadas por uso.
-- **Inicio:** total gastado en el mes, lo que queda de presupuesto, gasto por categoría y lista de gastos por día (toca para editar, desliza para borrar con opción de deshacer).
-- **Detalles del mes:** gasto por categoría en un gráfico circular ordenado de mayor a menor (cada porción con su propio color; toca una para ver sus gastos), presupuesto, ahorro, evolución y gastos hormiga.
-- **Tu dinero:** indica una vez el saldo de tus cuentas y se actualiza solo con lo que apuntas; se suma al valor de tus inversiones.
-- **Presupuesto:** un importe por categoría y mes, con barras verde / ámbar / rojo y porcentaje. Botón para copiar el del mes anterior.
-- **Recurrentes:** alquiler, Spotify, suscripciones de IA… mensuales, anuales o semanales. Se generan solos cada periodo y ves el total comprometido al mes y al año, ordenables por coste anual. Las suscripciones antiguas preguntan «¿Sigues usándola?».
-- **Ingresos y ahorro:** apunta tu nómina y ve cuánto ahorras y en qué porcentaje. Lo que inviertes cuenta como ahorro.
-- **Objetivo de ahorro («págate primero»):** un % de tus ingresos o una cantidad fija. Inicio te dice **cuánto puedes gastar este mes** y **cuánto al día** hasta fin de mes, descontando los recurrentes que faltan por cobrar.
-- **Avisos de presupuesto** al guardar un gasto: «Restaurantes: llevas el 90 % del presupuesto y faltan 12 días».
-- **Tasa de ahorro:** gráfica del % que ahorras cada mes en los últimos 12 meses, con tu media y tu objetivo.
-- **Evolución de gastos:** gasto de los últimos 6 meses, comparación con el mes anterior _a estas alturas_ y categorías que más suben frente a tu media.
-- **Gastos hormiga:** los gastos pequeños y frecuentes proyectados a un año («Cafés: 3,5 veces por semana = 520 € al año»).
-- **Búsqueda** de gastos en todo el historial por nota, categoría o importe.
-- **Inversiones:** fondos indexados, ETF y ETP (por ejemplo, de MyInvestor) con valor actual, ganancia, rentabilidad anual (TIR), peso en la cartera y una proyección hasta 30 años con gráfica, aportación y rentabilidad ajustables. Los precios se actualizan solos.
-- **Sincronización automática:** si falla la red o Google da un error puntual, se reintenta sola (10 s, 30 s, 1 min…), y el permiso de Google, que dura una hora, se renueva al tocar la pantalla cuando está a punto de caducar. «Volver a conectar» (icono rojo junto al mes) solo aparece si Google necesita que confirmes algo.
-- **Funciona sin conexión** y se instala como app en el móvil.
-- **Pensada para el móvil:** sin desplazamiento lateral, campos de fecha que caben en pantalla y hojas (como «Indicar saldo») que suben por encima del teclado.
-- **Exporta a CSV** gastos, ingresos e inversiones, y abre tus datos directamente en Google Sheets.
-- Modo claro y oscuro, accesible con teclado y lector de pantalla.
+```mermaid
+flowchart LR
+    subgraph Device["User's device (browser / installed PWA)"]
+        UI["React UI"] -->|"write + enqueue"| IDB[("IndexedDB<br/>source of truth")]
+        IDB -->|"live queries"| UI
+        IDB --> Sync["Sync engine<br/>(pure merge functions)"]
+    end
+    Sync <-->|"OAuth 2.0 · drive.file<br/>Sheets & Drive REST"| Sheet[("User's Google Sheet<br/>replica")]
+    Pages["GitHub Pages<br/>static files + precios.json"] -.->|"app shell & prices"| Device
+    Actions["GitHub Actions<br/>cron: Yahoo Finance prices"] -.-> Pages
+```
 
-## Privacidad
-
-- La app es una web estática alojada en GitHub Pages. Tu navegador habla **directamente** con Google.
-- Pide solo el permiso `drive.file`: puede ver **únicamente la hoja que ella misma crea**, nunca el resto de tu Drive.
-- Sin analítica, sin cookies de seguimiento, sin terceros.
-- Política completa: [/privacidad](https://rgallegocode.github.io/app_finanzas/privacidad).
-
-## Cómo funciona la sincronización
+### How one sync round works
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Interfaz (React)
-    participant IDB as IndexedDB (dispositivo)
-    participant Sync as Motor de sync
-    participant GS as Google Sheet del usuario
+    participant UI as UI (React)
+    participant IDB as IndexedDB (device)
+    participant Sync as Sync engine
+    participant GS as User's Google Sheet
 
-    UI->>IDB: Guardar gasto (UUID, modificadoEn) + cola de pendientes
-    Note over UI,IDB: La interfaz se actualiza al instante, con o sin conexión
-    IDB-->>Sync: aviso de cambio (agrupado 1 s)
-    Sync->>GS: values.batchGet de todas las pestañas
-    GS-->>Sync: filas
-    Sync->>Sync: quitar ids duplicados + fusionar por id (gana el modificadoEn mayor)
-    Sync->>IDB: aplicar cambios remotos, generar cobros recurrentes
-    Sync->>GS: filas nuevas con values.append, cambios en su fila exacta con values.batchUpdate
-    Sync->>IDB: limpiar de la cola lo que se subió sin cambios intermedios
+    UI->>IDB: Save expense (UUID, updatedAt) + outbox entry
+    Note over UI,IDB: The UI updates instantly, online or offline
+    IDB-->>Sync: change notification (debounced 1 s)
+    Sync->>GS: values.batchGet across all tabs
+    GS-->>Sync: rows
+    Sync->>Sync: drop duplicate ids + merge by id (newest updatedAt wins)
+    Sync->>IDB: apply remote changes, generate due recurring charges
+    Sync->>GS: new rows via values.append, edits to their exact row via values.batchUpdate
+    Sync->>IDB: clear outbox entries uploaded with no edits in between
 ```
 
-La hoja «Finanzas App» (conserva el nombre original de la app para que otros dispositivos la encuentren) tiene nueve pestañas: **Gastos**, **Recurrentes**, **Presupuestos**, **Categorías**, **Inversiones**, **Operaciones**, **Ingresos**, **Ajustes** y **Meta** (versión del esquema). Al actualizar la app, las pestañas nuevas se crean solas (`planUpgrade` en `src/sync/sheetSchema.ts`). Puedes abrirla y leerla: las cabeceras están en español y los importes en euros.
+The spreadsheet (“Finanzas App”) has nine tabs: expenses, recurring, budgets, categories, holdings, transactions, income, settings and a meta tab with the schema version. When the app is updated, new tabs are created automatically (`planUpgrade` in `src/sync/sheetSchema.ts`). It is a normal spreadsheet you can open, read and build your own pivot tables on.
 
-## Decisiones técnicas
+## Engineering decisions
 
-### ¿Por qué Google Sheets y no Firebase (o Supabase)?
+### Why Google Sheets instead of Firebase or Supabase?
 
-- **Coste 0 € para siempre y sin mantenimiento:** no hay cuotas, ni proyecto que se quede sin plan gratuito, ni servidor que vigilar. Cada usuario usa su propio almacenamiento.
-- **Privacidad real, no prometida:** con Firebase los datos de todos estarían en _mi_ proyecto y tendrías que confiar en mis reglas de seguridad. Aquí están en _tu_ Drive; yo no tengo forma técnica de acceder.
-- **Tus datos son tuyos y legibles:** es una hoja de cálculo normal. Puedes hacer tus propias tablas dinámicas, gráficos o fórmulas, o irte cuando quieras sin exportar nada.
-- **Contrapartida:** Sheets no es una base de datos (no hay transacciones ni consultas). Por eso IndexedDB es la fuente de verdad en el dispositivo y Sheets es la réplica, y la lógica de fusión vive en el cliente.
+- **€0 forever, zero maintenance:** no quotas, no free tier to outgrow, no server to watch. Every user brings their own storage.
+- **Privacy that is enforced, not promised:** with Firebase everyone's data would live in _my_ project and you would have to trust my security rules. Here it lives in _your_ Drive and I have no technical way to reach it.
+- **You own readable data:** no export needed to leave.
+- **Trade-off:** Sheets is not a database (no transactions, no queries). So IndexedDB is the source of truth on the device, Sheets is the replica, and the merge logic lives in the client.
 
-### Cómo se evitan duplicados y conflictos
+### Avoiding duplicates and conflicts without a server
 
-- **Ids generados en el cliente:** cada gasto nace con un UUID antes de guardarse. Si un envío se reintenta (por ejemplo, la respuesta de `append` se perdió por la red), la siguiente descarga ve que ese id ya está en la hoja y no vuelve a añadirlo.
-- **Gana el último cambio:** cada fila lleva `modificadoEn`. Al fusionar por id gana la versión más reciente, en local o en la hoja.
-- **Borrados como lápidas:** borrar marca la fila con `borrado = sí` en lugar de eliminarla, para que otro dispositivo que aún tenía el gasto no lo «resucite».
-- **Recurrentes deterministas:** el gasto de un periodo tiene id `recurrenteId-periodo` (p. ej. `alquiler-2026-11`). Dos móviles que abren la app a la vez generan _exactamente_ la misma fila. Si ambos llegan a añadirla, la siguiente sincronización deja una y vacía la otra. Los cobros generados llevan una marca de modificación mínima, así que cualquier edición o borrado tuyo siempre les gana.
-- **Nunca se reescribe la hoja entera:** altas con `values.append`, cambios y borrados sobre la fila de ese id con `values.batchUpdate`.
-- **No se descarga si no ha cambiado:** si no hay nada que subir, se compara la versión del archivo en Drive con la de la última descarga; si coincide, la sincronización es una petición de unos bytes. Por seguridad, se descarga todo al menos cada 15 minutos.
-- Todo esto son **funciones puras** (`src/domain/merge.ts`, `src/domain/recurring.ts`), probadas con tests unitarios y con un test de integración que simula varios dispositivos contra una hoja en memoria (`src/sync/engine.test.ts`).
+- **Client-generated ids:** every record gets a UUID before it is saved. If an upload is retried (say the `append` response was lost), the next download sees the id already in the sheet and does not add it again.
+- **Last write wins:** every row carries `updatedAt`; merging by id keeps the newest version, local or remote.
+- **Tombstones:** deleting marks the row as deleted instead of removing it, so a device that still has the expense cannot “resurrect” it.
+- **Deterministic recurring ids:** a period's charge has id `recurringId-period` (e.g. `rent-2026-11`). Two phones opening the app at once generate _exactly_ the same row; if both upload it, the next sync keeps one. Generated charges carry a minimal timestamp, so any edit of yours always wins.
+- **Never rewrite the whole sheet:** inserts with `values.append`, edits and deletes on that id's row with `values.batchUpdate`.
+- **Skip unchanged downloads:** with nothing to upload, the Drive file version is compared with the last one seen; if equal, a sync costs a few bytes. A full download still happens at least every 15 minutes.
+- All of it is **pure functions** (`src/domain/merge.ts`, `src/domain/recurring.ts`) covered by unit tests plus an integration test that simulates several devices against an in-memory sheet (`src/sync/engine.test.ts`).
 
-### Precios de las inversiones sin servidor
+### Investment prices without a backend
 
-Las APIs de cotizaciones no se pueden llamar desde el navegador (bloquean CORS) y las oficiales con fondos europeos son de pago. Así que:
+Quote APIs block browser calls (CORS) and official feeds for European funds are paid. So:
 
-1. El workflow [`prices.yml`](.github/workflows/prices.yml) se ejecuta en GitHub Actions cada 30 minutos durante la sesión europea y tres veces al día fuera de ella.
-2. [`scripts/update-prices.ts`](scripts/update-prices.ts) descarga de Yahoo Finance el último precio de cada producto de [`scripts/catalog.json`](scripts/catalog.json) (por ISIN) y lo guarda en la rama `precios`, en un único commit que se sobrescribe.
-3. Si los precios han cambiado, relanza el despliegue, que copia `precios.json` junto a la app en GitHub Pages (funciona aunque el repositorio sea privado).
-4. La app lo descarga al abrirse desde su mismo dominio y lo guarda en IndexedDB para tenerlo sin conexión.
+1. The [`prices.yml`](.github/workflows/prices.yml) workflow runs on GitHub Actions every 30 minutes during European market hours and three times a day otherwise.
+2. [`scripts/update-prices.ts`](scripts/update-prices.ts) fetches the latest price of every product in [`scripts/catalog.json`](scripts/catalog.json) (by ISIN) from Yahoo Finance and stores it on the `precios` branch as a single, overwritten commit.
+3. If prices changed, it re-triggers the deploy, which publishes `precios.json` next to the app on GitHub Pages.
+4. The app downloads it from its own origin and caches it in IndexedDB for offline use.
 
-Es un archivo público y anónimo: el catálogo incluye los fondos indexados más habituales, no los de nadie en concreto, y la app no envía nada al pedirlo. Si un producto no está en el catálogo, se valora con el precio de tu última operación (o añade su ISIN y su símbolo de Yahoo a `catalog.json`).
+The file is public and anonymous: the catalogue holds the most common index funds, not anyone's portfolio, and the app sends nothing when fetching it.
 
-**Retraso:** los fondos publican su valor liquidativo una vez al día, tras el cierre, y llega a Yahoo con 1-2 días hábiles de retraso. Los ETF y ETP cotizan en bolsa: su precio llega con minutos de retraso durante la sesión.
+### Why the `drive.file` scope?
 
-### ¿Por qué el scope `drive.file`?
+It is the smallest possible permission: the app can only see and modify files it created. Google classes it as **non-sensitive**, so publishing the app needs no security audit, and finding the sheet from a second device still works because only the app's own files are visible.
 
-Es el permiso más pequeño posible: la app solo puede ver y modificar los archivos que ha creado ella. No puede leer tus documentos, fotos ni ninguna otra hoja. Además, Google lo considera un scope **no sensible**, así que publicar la app no requiere una auditoría de seguridad. Con él, buscar la hoja desde un segundo dispositivo (Drive API) también funciona, porque solo aparecen los archivos creados por la app.
+### Smaller decisions
 
-### Otras decisiones
+- **Money as integer cents** everywhere, so `0.1 + 0.2` never shows up.
+- **No UI or routing library:** hand-written CSS with design tokens and a tiny router over the History API.
+- **SVG icons only** ([Lucide](https://lucide.dev)), never emoji: identical on every OS and they inherit the theme colour.
+- **i18n without a library:** typed message catalogues (`src/i18n/es.ts`, `src/i18n/en.ts`) where a test checks that every language has the same keys and `{placeholders}`; formatting goes through `Intl`. The spreadsheet keeps fixed Spanish column headers in every language, so the data format never depends on the UI language.
+- **Privacy-preserving loading:** Google's sign-in script is only loaded for signed-in users or when you are about to tap “Sign in with Google”; the demo never contacts Google.
 
-- **Importes en céntimos enteros** en la app, para que nunca aparezcan errores de coma flotante (0,1 + 0,2).
-- **Sin librería de UI ni de rutas:** CSS propio con variables y un router mínimo sobre la History API. Todo el JavaScript pesa unos 135 KB comprimido.
-- **Iconos SVG** ([Lucide](https://lucide.dev)), nunca emojis: se ven igual en todos los sistemas y heredan el color del tema.
-- **Textos centralizados** en `src/i18n/es.ts` y formato de moneda y fechas con `Intl`.
+## Tech stack
 
-## Haz tu propia instancia (fork y despliegue)
+| Area            | Choice                                                                      |
+| --------------- | --------------------------------------------------------------------------- |
+| UI              | React 19, TypeScript (strict), hand-written CSS, Lucide icons               |
+| Local data      | IndexedDB via Dexie, outbox queue for pending writes                        |
+| Sync & auth     | Google Sheets API v4, Drive API v3, Google Identity Services (OAuth 2.0)    |
+| PWA             | vite-plugin-pwa (Workbox): offline app shell, installable                   |
+| Tooling         | Vite, Vitest, Testing Library, fake-indexeddb, Playwright, ESLint, Prettier |
+| CI/CD & hosting | GitHub Actions (CI, deploy, price cron), GitHub Pages                       |
 
-Cualquiera puede desplegar su copia gratis. Necesitas una cuenta de GitHub y una de Google.
-
-### 1. Fork y GitHub Pages
-
-1. Haz fork de este repositorio. La URL de tu app será `https://<tu-usuario>.github.io/<nombre-del-repo>/`. El workflow calcula la ruta solo, a partir del nombre del repo.
-2. En tu fork: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. En **Actions**, activa los workflows si GitHub te lo pide y lanza «Deploy a GitHub Pages» (o haz un push a `main`). En un par de minutos la app estará publicada y ya funcionará en modo demo.
-
-### 2. Client ID de Google (para iniciar sesión)
-
-En [Google Cloud Console](https://console.cloud.google.com/):
-
-1. **Crea un proyecto** (por ejemplo «Finanzas»).
-2. **Habilita las APIs:** en _APIs y servicios → Biblioteca_, busca y habilita **Google Sheets API** y **Google Drive API**. La de Drive sirve para encontrar la hoja desde otro dispositivo; con `drive.file` solo ve los archivos de la app.
-3. **Configura la pantalla de consentimiento OAuth** (_Google Auth Platform → Branding / Audiencia_):
-   - Tipo de usuario: **Externo**.
-   - Nombre de la app, email de asistencia y email de contacto.
-   - Página principal: `https://<tu-usuario>.github.io/<repo>/`
-   - Política de privacidad: `https://<tu-usuario>.github.io/<repo>/privacidad`
-   - Dominios autorizados: `<tu-usuario>.github.io`
-   - **Acceso a datos / Scopes:** añade `https://www.googleapis.com/auth/drive.file`.
-   - Mientras esté en **modo de prueba**, solo podrán entrar las cuentas que añadas en _Usuarios de prueba_ (añade la tuya). Cuando quieras abrirla a cualquiera, pulsa **Publicar app**. Al usar solo un scope no sensible, no hace falta una verificación de seguridad.
-4. **Crea el Client ID:** _Clientes → Crear cliente → Aplicación web_.
-   - **Orígenes de JavaScript autorizados:**
-     - `http://localhost:5173`
-     - `https://<tu-usuario>.github.io`
-   - No hacen falta URIs de redirección.
-   - Copia el **ID de cliente** (`xxxx.apps.googleusercontent.com`). No es un secreto: va en el código público de la web.
-5. En tu fork en GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable**, con nombre `VITE_GOOGLE_CLIENT_ID` y como valor el ID de cliente.
-6. Vuelve a lanzar el workflow de despliegue. Listo: «Entrar con Google» ya funciona.
-7. Opcional: en **Actions**, lanza «Precios de inversiones» una vez para crear la rama `precios` (después se ejecuta solo).
-
-### 3. En local
+## Run it locally
 
 ```bash
-cp .env.example .env.local   # y pega tu VITE_GOOGLE_CLIENT_ID
 npm install
-npm run dev                  # http://localhost:5173/app_finanzas/
+npm run dev        # http://localhost:5173/app_finanzas/  → “Try the demo”
 ```
 
-## Desarrollo
+| Command             | What it does                                     |
+| ------------------- | ------------------------------------------------ |
+| `npm run dev`       | Development server                               |
+| `npm test`          | Tests (Vitest): logic, sync and UI               |
+| `npm run test:e2e`  | Layout on phone, tablet and desktop (Playwright) |
+| `npm run lint`      | ESLint                                           |
+| `npm run format`    | Prettier                                         |
+| `npm run typecheck` | Strict TypeScript                                |
+| `npm run build`     | Production build into `dist/`                    |
 
-| Comando             | Qué hace                                              |
-| ------------------- | ----------------------------------------------------- |
-| `npm run dev`       | Servidor de desarrollo                                |
-| `npm test`          | Tests (Vitest): lógica, sync e interfaz               |
-| `npm run test:e2e`  | Maquetación en móvil, tablet y ordenador (Playwright) |
-| `npm run lint`      | ESLint                                                |
-| `npm run format`    | Prettier                                              |
-| `npm run typecheck` | TypeScript estricto                                   |
-| `npm run build`     | Build de producción en `dist/`                        |
-
-Estructura:
+`main` is protected: every change arrives through a pull request that must pass lint, formatting, type checks, unit tests and the Playwright layout suite. Every merge into `main` is built and deployed to GitHub Pages.
 
 ```
 src/
-  domain/   Lógica pura: tipos, fusión, recurrentes, presupuestos, estadísticas (+ tests)
-  sync/     Google Identity Services, cliente REST de Sheets/Drive, motor de sincronización (+ tests)
-  data/     IndexedDB (Dexie), escrituras con cola de pendientes, datos de la demo
-  lib/      Fechas, importes, formato Intl, CSV (+ tests)
-  i18n/     Textos de la interfaz
-  app/      Sesión, router, hooks de datos, toasts
-  components/ y screens/   Interfaz
+  domain/      Pure logic: types, merge, recurring, budgets, stats, investments (+ tests)
+  sync/        Google Identity Services, Sheets/Drive REST client, sync engine (+ tests)
+  data/        IndexedDB (Dexie), writes with outbox queue, demo data
+  lib/         Dates, money, Intl formatting, CSV (+ tests)
+  i18n/        UI strings (Spanish and English) and privacy policy
+  app/         Session, router, data hooks, toasts
+  components/  and screens/  UI
 ```
 
-En GitHub Actions, cada pull request pasa lint, formato, tipos y tests, y cada merge en `main` se compila y se despliega en GitHub Pages.
+## Deploy your own instance
 
-¿Quieres colaborar? Lee [CONTRIBUTING.md](CONTRIBUTING.md).
+Anyone can host their own copy for free with a GitHub and a Google account.
 
-## Licencia
+<details>
+<summary><b>1. Fork and GitHub Pages</b></summary>
+
+1. Fork this repository. Your app will live at `https://<your-user>.github.io/<repo-name>/`; the workflow derives the path from the repo name.
+2. In your fork: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. In **Actions**, enable workflows if asked and run “Deploy a GitHub Pages” (or push to `main`). A couple of minutes later the app is live and the demo works.
+
+</details>
+
+<details>
+<summary><b>2. Google Client ID (for sign-in)</b></summary>
+
+In [Google Cloud Console](https://console.cloud.google.com/):
+
+1. **Create a project.**
+2. **Enable the APIs:** in _APIs & Services → Library_, enable **Google Sheets API** and **Google Drive API** (Drive is used to find the sheet from another device; with `drive.file` it only sees the app's files).
+3. **Configure the OAuth consent screen** (_Google Auth Platform → Branding / Audience_):
+   - User type: **External**.
+   - App name, support email and developer contact email.
+   - Home page: `https://<your-user>.github.io/<repo>/`
+   - Privacy policy: `https://<your-user>.github.io/<repo>/privacidad`
+   - Authorised domains: `<your-user>.github.io`
+   - **Data access / Scopes:** add `https://www.googleapis.com/auth/drive.file`.
+   - While in **testing mode**, only the accounts listed under _Test users_ can sign in (add yours). To open it to everyone, click **Publish app**; with a single non-sensitive scope no security review is required.
+4. **Create the client:** _Clients → Create client → Web application_.
+   - **Authorised JavaScript origins:** `http://localhost:5173` and `https://<your-user>.github.io`
+   - No redirect URIs are needed.
+   - Copy the **client ID** (`xxxx.apps.googleusercontent.com`). It is not a secret: it ships in the public web code.
+5. In your fork: **Settings → Secrets and variables → Actions → Variables → New repository variable** named `VITE_GOOGLE_CLIENT_ID` with the client ID as value.
+6. Re-run the deploy workflow. “Sign in with Google” now works.
+7. Optional: run “Precios de inversiones” once in **Actions** to create the `precios` branch (it then runs on its own).
+
+</details>
+
+<details>
+<summary><b>3. Locally with sign-in</b></summary>
+
+```bash
+cp .env.example .env.local   # paste your VITE_GOOGLE_CLIENT_ID
+npm install
+npm run dev
+```
+
+`VITE_DEFAULT_LANG` (`es` or `en`) optionally sets the initial UI language; by default it follows the browser.
+
+</details>
+
+## Privacy
+
+- A static site on GitHub Pages: your browser talks **directly** to Google.
+- Only the `drive.file` scope: the app sees **just the sheet it creates**.
+- No analytics, no tracking cookies, no third parties.
+- Full policy (English and Spanish): [/privacidad](https://rgallegocode.github.io/app_finanzas/privacidad).
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
 
 [MIT](LICENSE)
