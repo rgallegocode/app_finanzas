@@ -1,4 +1,5 @@
-import { getMessages, translate, type MessageKey } from '../i18n';
+import { getMessages, getPrivacy, translate, type MessageKey } from '../i18n';
+import { currentLanguage, localeFor } from '../i18n/language';
 import {
   formatDate,
   formatDayHeading,
@@ -13,12 +14,17 @@ import {
 import type { Cents, ISODate, MonthKey } from '../domain/types';
 
 /**
- * Configuración regional del usuario. Hoy es fija (es-ES / EUR), pero todo el formateo pasa por
- * aquí: añadir un selector de idioma solo requiere cambiar este objeto.
+ * Configuración regional del usuario. Todo el formateo pasa por aquí. El idioma se elige en Ajustes
+ * (i18n/language.ts) y cambiarlo recarga la app, así que estos valores son fijos en cada carga.
  */
-export const settings = { locale: 'es-ES', currency: 'EUR' } as const;
+export const language = currentLanguage;
+export const settings: { locale: string; currency: string } = {
+  locale: localeFor(language),
+  currency: 'EUR',
+};
 
-const messages = getMessages(settings.locale);
+const messages = getMessages(language);
+export const privacyText = getPrivacy(language);
 
 export const t = (key: MessageKey, vars?: Record<string, string | number>) =>
   translate(messages, key, vars);
@@ -58,11 +64,17 @@ export const fmt = {
     }).format(new Date(iso)),
 };
 
+const currencyParts = new Intl.NumberFormat(settings.locale, {
+  style: 'currency',
+  currency: settings.currency,
+}).formatToParts(0);
+
 /** Símbolo de la moneda configurada ("€"). */
 export const currencySymbol =
-  new Intl.NumberFormat(settings.locale, { style: 'currency', currency: settings.currency })
-    .formatToParts(0)
-    .find((p) => p.type === 'currency')?.value ?? settings.currency;
+  currencyParts.find((p) => p.type === 'currency')?.value ?? settings.currency;
+
+/** Si el símbolo va delante del número en este idioma ("€12" en inglés, "12 €" en español). */
+export const currencyBefore = currencyParts.findIndex((p) => p.type === 'currency') === 0;
 
 export const REPO_URL = 'https://github.com/rgallegocode/app_finanzas';
 /**

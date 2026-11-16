@@ -1,4 +1,5 @@
 import { BASELINE_TIMESTAMP, type Category } from '../domain/types';
+import { currentLanguage, type Language } from '../i18n/language';
 
 /**
  * Categorías iniciales. Los colores tienen contraste ≥ 3:1 tanto sobre fondo claro como oscuro
@@ -96,6 +97,29 @@ export const DEFAULT_CATEGORIES: Category[] = [
     deleted: false,
   },
 ];
+
+/** Nombres de las categorías iniciales en inglés (los ids no cambian). */
+const CATEGORY_NAMES_EN: Record<string, string> = {
+  supermercado: 'Groceries',
+  vivienda: 'Housing',
+  cafes: 'Coffee',
+  restaurantes: 'Restaurants',
+  ocio: 'Going out',
+  'compras-online': 'Online shopping',
+  suscripciones: 'Subscriptions',
+  transporte: 'Transport',
+  salud: 'Health',
+  otros: 'Other',
+};
+
+/**
+ * Categorías iniciales en el idioma de la interfaz. Son datos del usuario: se crean una vez en la
+ * hoja y después se pueden renombrar, así que cambiar de idioma no las traduce.
+ */
+export function defaultCategories(lang: Language = currentLanguage): Category[] {
+  if (lang === 'es') return DEFAULT_CATEGORIES;
+  return DEFAULT_CATEGORIES.map((c) => ({ ...c, name: CATEGORY_NAMES_EN[c.id] ?? c.name }));
+}
 
 /**
  * Paleta «Libreta de cuentas» para categorías e inversiones nuevas: ocre, salvia, teja, ciruela,

@@ -5,6 +5,8 @@ import { App } from './App';
 import { SessionProvider } from './app/session';
 import { ToastProvider } from './app/toast';
 import { trackKeyboard } from './lib/viewport';
+import { currencyBefore } from './app/config';
+import { currentLanguage } from './i18n/language';
 // Fuentes alojadas en la app (sin peticiones a terceros y disponibles sin conexión).
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
@@ -15,6 +17,9 @@ import './styles.css';
 
 registerSW({ immediate: true });
 trackKeyboard();
+document.documentElement.lang = currentLanguage;
+// Los campos de importe colocan el símbolo de la moneda donde lo pone el idioma (ver styles.css).
+document.documentElement.dataset.currency = currencyBefore ? 'before' : 'after';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

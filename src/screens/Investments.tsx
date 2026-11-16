@@ -26,6 +26,7 @@ import {
 } from '../domain/projection';
 import type { Holding, InvestmentOp, InvestmentOpType } from '../domain/types';
 import { todayISO } from '../lib/dates';
+import { decimalSeparator } from '../lib/format';
 import { centsToInput, parseAmount, parseUnits, unitsToInput } from '../lib/money';
 import type { PricesFile } from '../lib/prices';
 
@@ -813,7 +814,7 @@ function OpForm({
             inputMode="decimal"
             value={units}
             onChange={(e) => setUnits(e.target.value)}
-            placeholder="0,000000"
+            placeholder={`0${decimalSeparator(settings.locale)}000000`}
           />
         </label>
       </div>

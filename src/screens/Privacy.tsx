@@ -1,7 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
-import { fmt, REPO_URL, t } from '../app/config';
+import { fmt, privacyText, REPO_URL, t } from '../app/config';
 import { back, ROUTES } from '../app/router';
-import { privacyEs } from '../i18n/privacy.es';
 
 export function Privacy() {
   return (
@@ -10,9 +9,9 @@ export function Privacy() {
         <ArrowLeft size={18} aria-hidden /> {t('privacy.back')}
       </button>
       <h1>{t('privacy.title')}</h1>
-      <p className="muted">{t('privacy.updated', { date: fmt.date(privacyEs.updated) })}</p>
-      <p>{privacyEs.intro}</p>
-      {privacyEs.sections.map((s) => (
+      <p className="muted">{t('privacy.updated', { date: fmt.date(privacyText.updated) })}</p>
+      <p>{privacyText.intro}</p>
+      {privacyText.sections.map((s) => (
         <section key={s.title}>
           <h2>{s.title}</h2>
           {s.body.map((p) => (

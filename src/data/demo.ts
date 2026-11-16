@@ -7,7 +7,8 @@ import type { Budget, Expense, Holding, Income, InvestmentOp, Recurring } from '
 import { BASELINE_TIMESTAMP } from '../domain/types';
 import { addDays, addMonths, currentMonth, todayISO } from '../lib/dates';
 import type { FinanzasDB } from './db';
-import { DEFAULT_CATEGORIES } from './defaults';
+import { defaultCategories } from './defaults';
+import { currentLanguage, type Language } from '../i18n/language';
 
 /** Generador pseudoaleatorio con semilla: la demo es siempre igual de realista y estable. */
 function mulberry32(seed: number) {
@@ -30,6 +31,31 @@ const PATTERNS: [string, string[], number, number, number][] = [
   ['salud', ['Farmacia', 'Fisio'], 4, 45, 0.25],
   ['otros', ['Regalo', 'Peluquería', 'Lavandería'], 5, 35, 0.3],
 ];
+
+/** Notas en inglés, con la misma longitud que en PATTERNS para que la demo sea idéntica en importes. */
+const NOTES_EN: Record<string, string[]> = {
+  supermercado: ['Supermarket', 'Lidl', 'Aldi', 'Greengrocer', ''],
+  cafes: ['Coffee', 'Coffee and toast', 'Flat white', ''],
+  restaurantes: ['Lunch with colleagues', 'Pizza place', 'Set lunch menu', 'Sushi'],
+  ocio: ['Cinema', 'Drinks', 'Concert', 'Book'],
+  'compras-online': ['Amazon', 'Trainers', 'Charger'],
+  transporte: ['Metro', 'Petrol', 'Taxi', 'Bus pass'],
+  salud: ['Pharmacy', 'Physio'],
+  otros: ['Gift', 'Hairdresser', 'Laundry'],
+};
+
+const RECURRING_NAMES_EN: Record<string, string> = {
+  alquiler: 'Rent',
+  luz: 'Electricity',
+  ia: 'AI subscription',
+  gimnasio: 'Gym',
+  dominio: 'Web domain',
+};
+
+const TEXT = {
+  es: { contribution: 'Aportación periódica', salary: 'Nómina' },
+  en: { contribution: 'Monthly contribution', salary: 'Salary' },
+} as const;
 
 export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
   {
@@ -180,7 +206,10 @@ const DEMO_HOLDINGS: { holding: Holding; monthly: number; refPrice: number; annu
   },
 ];
 
-function demoInvestments(today: string): { holdings: Holding[]; ops: InvestmentOp[] } {
+function demoInvestments(
+  lang: Language,
+  today: string,
+): { holdings: Holding[]; ops: InvestmentOp[] } {
   const ops: InvestmentOp[] = [];
   const thisMonth = today.slice(0, 7);
   for (const { holding, monthly, refPrice, annual } of DEMO_HOLDINGS) {
@@ -194,7 +223,7 @@ function demoInvestments(today: string): { holdings: Holding[]; ops: InvestmentO
         type: 'buy',
         amount: monthly,
         units: Math.round((monthly / 100 / price) * UNIT_SCALE),
-        note: 'Aportación periódica',
+        note: TEXT[lang].contribution,
         createdAt: `${date}T09:00:00.000Z`,
         updatedAt: BASELINE_TIMESTAMP,
         deleted: false,
@@ -205,7 +234,11 @@ function demoInvestments(today: string): { holdings: Holding[]; ops: InvestmentO
 }
 
 /** Rellena la base de datos de la demo con ~3 meses de gastos realistas. */
-export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> {
+export async function seedDemo(
+  db: FinanzasDB,
+  now = new Date(),
+  lang: Language = currentLanguage,
+): Promise<void> {
   const rand = mulberry32(20261112);
   const today = todayISO(now);
   const month = currentMonth(now);
@@ -213,7 +246,8 @@ export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> 
 
   const expenses: Expense[] = [];
   for (let date = start; date <= today; date = addDays(date, 1)) {
-    for (const [categoryId, notes, min, max, perWeek] of PATTERNS) {
+    for (const [categoryId, notesEs, min, max, perWeek] of PATTERNS) {
+      const notes = lang === 'en' ? (NOTES_EN[categoryId] ?? notesEs) : notesEs;
       let chance = perWeek / 7;
       while (rand() < chance) {
         const amount = Math.round(((min + rand() * (max - min)) * 100) / 5) * 5;
@@ -236,7 +270,11 @@ export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> 
     }
   }
 
-  const recurring: Recurring[] = DEMO_RECURRING.map((r) => ({ ...r, generateFrom: start }));
+  const recurring: Recurring[] = DEMO_RECURRING.map((r) => ({
+    ...r,
+    name: lang === 'en' ? (RECURRING_NAMES_EN[r.id] ?? r.name) : r.name,
+    generateFrom: start,
+  }));
   expenses.push(...generateDueExpenses(recurring, new Set(), today));
 
   const budgets: Budget[] = [addMonths(month, -2), addMonths(month, -1), month].flatMap((m) =>
@@ -250,14 +288,14 @@ export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> 
     })),
   );
 
-  const { holdings, ops } = demoInvestments(today);
+  const { holdings, ops } = demoInvestments(lang, today);
 
   // Nómina el día 1 de cada mes de la demo.
   const incomes: Income[] = [addMonths(month, -2), addMonths(month, -1), month].map((m) => ({
     id: `nomina-${m}`,
     date: `${m}-01`,
     amount: 215000,
-    note: 'Nómina',
+    note: TEXT[lang].salary,
     createdAt: `${m}-01T08:00:00.000Z`,
     updatedAt: BASELINE_TIMESTAMP,
     deleted: false,
@@ -294,7 +332,7 @@ export async function seedDemo(db: FinanzasDB, now = new Date()): Promise<void> 
     });
     await db.holdings.bulkPut(holdings);
     await db.investmentOps.bulkPut(ops);
-    await db.categories.bulkPut(DEFAULT_CATEGORIES);
+    await db.categories.bulkPut(defaultCategories(lang));
     await db.expenses.bulkPut(expenses);
     await db.recurring.bulkPut(recurring);
     await db.budgets.bulkPut(budgets);

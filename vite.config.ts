@@ -68,5 +68,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
+    // Los tests de interfaz buscan los textos en español.
+    env: { VITE_DEFAULT_LANG: 'es' },
   },
 });

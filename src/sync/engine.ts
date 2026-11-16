@@ -5,6 +5,7 @@ import type { FinanzasDB } from '../data/db';
 import { generateRecurringExpenses } from '../data/repo';
 import { ApiError, AuthError, NetworkError, type SheetsClient } from './client';
 import { AuthRequiredError } from './auth';
+import { t } from '../app/config';
 import { type Cell, SCHEMAS, SCHEMA_VERSION, type TableName, TABLES } from './sheetSchema';
 
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'needsAuth' | 'error';
@@ -199,7 +200,7 @@ export class SyncEngine {
         version = await this.client.prepare(id);
       }
       if (version > SCHEMA_VERSION) {
-        throw new Error('La hoja usa una versión más nueva de la app. Recarga para actualizar.');
+        throw new Error(t('sync.newerSchema'));
       }
       this.prepared = true;
     }

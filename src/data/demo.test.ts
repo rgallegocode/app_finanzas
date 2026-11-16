@@ -29,3 +29,25 @@ describe('seedDemo', () => {
     await db.delete();
   });
 });
+
+describe('seedDemo en inglés', () => {
+  it('traduce notas, categorías y recurrentes con los mismos importes', async () => {
+    const now = new Date('2026-11-13T10:00:00');
+    const esDb = new FinanzasDB('demo-test-es', false);
+    const enDb = new FinanzasDB('demo-test-en', false);
+    await seedDemo(esDb, now, 'es');
+    await seedDemo(enDb, now, 'en');
+
+    const total = (xs: { amount: number }[]) => xs.reduce((s, x) => s + x.amount, 0);
+    expect(total(await enDb.expenses.toArray())).toBe(total(await esDb.expenses.toArray()));
+    expect((await enDb.categories.get('supermercado'))?.name).toBe('Groceries');
+    expect((await enDb.recurring.get('alquiler'))?.name).toBe('Rent');
+    expect((await enDb.incomes.toArray())[0]?.note).toBe('Salary');
+    expect((await esDb.incomes.toArray())[0]?.note).toBe('Nómina');
+
+    for (const db of [esDb, enDb]) {
+      db.close();
+      await db.delete();
+    }
+  });
+});
