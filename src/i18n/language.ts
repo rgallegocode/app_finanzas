@@ -1,7 +1,7 @@
 /**
  * Idioma de la interfaz. Se elige en Ajustes (o en la pantalla de bienvenida) y se guarda en
- * localStorage. Si no hay elección guardada: VITE_DEFAULT_LANG y, si no, el idioma del navegador
- * (español si empieza por «es», inglés en cualquier otro caso).
+ * localStorage. Si no hay elección guardada: VITE_DEFAULT_LANG y, si no, inglés.
+ * El idioma del navegador no se usa: la app arranca siempre en inglés y cada uno la cambia en Ajustes.
  */
 export type Language = 'es' | 'en';
 
@@ -12,6 +12,9 @@ export const LANGUAGES: readonly { code: Language; label: string; locale: string
 ];
 
 export const LANGUAGE_KEY = 'finanzas.lang';
+
+/** Idioma con el que arranca la app si nadie ha elegido otro. */
+export const DEFAULT_LANGUAGE: Language = 'en';
 
 export function isLanguage(value: unknown): value is Language {
   return LANGUAGES.some((l) => l.code === value);
@@ -28,10 +31,7 @@ export function detectLanguage(): Language {
     }
   }
   const forced: unknown = import.meta.env.VITE_DEFAULT_LANG;
-  if (isLanguage(forced)) return forced;
-  const nav =
-    typeof navigator === 'undefined' ? '' : (navigator.languages?.[0] ?? navigator.language);
-  return nav?.toLowerCase().startsWith('es') ? 'es' : 'en';
+  return isLanguage(forced) ? forced : DEFAULT_LANGUAGE;
 }
 
 export function saveLanguage(lang: Language): void {
