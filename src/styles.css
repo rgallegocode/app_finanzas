@@ -252,7 +252,19 @@ p {
 .month-picker .icon-btn {
   flex-shrink: 0;
 }
+/* Todos los meses en la misma celda: el ancho es el del más largo. */
+.month-label > span {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.month-sizer {
+  visibility: hidden;
+}
 .month-label {
+  display: grid;
   font-family: var(--font-figures);
   font-size: clamp(18px, 5.6vw, 22px);
   font-weight: 600;
@@ -802,6 +814,9 @@ p {
   border-radius: var(--radius);
   padding: 4px;
   gap: 4px;
+}
+.movement-filter {
+  margin-bottom: 8px;
 }
 .segmented label {
   flex: 1;

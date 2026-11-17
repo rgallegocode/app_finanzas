@@ -28,6 +28,7 @@ import {
 } from '../domain/goal';
 import { nextCharges } from '../domain/schedule';
 import { searchExpenses, searchIncomes } from '../domain/search';
+import type { MessageKey } from '../i18n';
 import { nextChargeText } from '../app/recurringText';
 import { groupMovementsByDay, sumAmounts, totalsByCategory } from '../domain/stats';
 import type { MonthKey } from '../domain/types';
@@ -37,13 +38,27 @@ const PAGE_SIZE = 30;
 
 /** Qué movimientos se ven en la lista de Inicio. */
 type MovementFilter = 'all' | 'expense' | 'income';
-const FILTERS: {
+/** Cada filtro con su etiqueta, el texto de mes vacío y el de búsqueda sin resultados. */
+type FilterInfo = {
   value: MovementFilter;
-  label: 'home.filterAll' | 'home.filterExpenses' | 'home.filterIncomes';
-}[] = [
-  { value: 'all', label: 'home.filterAll' },
-  { value: 'expense', label: 'home.filterExpenses' },
-  { value: 'income', label: 'home.filterIncomes' },
+  label: MessageKey;
+  empty: MessageKey;
+  noMatch: MessageKey;
+};
+const FILTERS: readonly [FilterInfo, ...FilterInfo[]] = [
+  { value: 'all', label: 'home.filterAll', empty: 'home.empty', noMatch: 'search.empty' },
+  {
+    value: 'expense',
+    label: 'home.filterExpenses',
+    empty: 'home.empty',
+    noMatch: 'search.emptyExpenses',
+  },
+  {
+    value: 'income',
+    label: 'home.filterIncomes',
+    empty: 'home.emptyIncomes',
+    noMatch: 'search.emptyIncomes',
+  },
 ];
 
 /**
@@ -57,16 +72,18 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   const recurring = useRecurring();
   const goalText = useSetting(SAVINGS_GOAL_KEY);
   const lookup = useCategoryLookup();
-  // Páginas cargadas: se recuerda al volver de editar un gasto, igual que el scroll.
+  // Páginas cargadas y filtro: se recuerdan al volver de editar un gasto, igual que el scroll.
   const [pages, setPages] = useHistoryState('pages', 1);
+  const [filter, setFilter] = useHistoryState<MovementFilter>('movementFilter', 'all');
+  const filterInfo = FILTERS.find((f) => f.value === filter) ?? FILTERS[0];
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<MovementFilter>('all');
   const showExpenses = filter !== 'income';
   const showIncomes = filter !== 'expense';
   const [goalOpen, setGoalOpen] = useState(false);
   const searching = query.trim().length > 0;
-  const all = useAllExpenses(searching);
-  const allIncomes = useAllIncomes(searching);
+  // Solo se carga (y se vigila) la tabla del tipo que el filtro deja ver.
+  const all = useAllExpenses(searching && showExpenses);
+  const allIncomes = useAllIncomes(searching && showIncomes);
 
   const today = todayISO();
   const list = expenses ?? [];
@@ -267,14 +284,21 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
             )}
           </div>
           {loaded && (
-            <div className="segmented" role="radiogroup" aria-label={t('home.filterLabel')}>
+            <div
+              className="segmented movement-filter"
+              role="radiogroup"
+              aria-label={t('home.filterLabel')}
+            >
               {FILTERS.map((f) => (
                 <label key={f.value} className={filter === f.value ? 'selected' : undefined}>
                   <input
                     type="radio"
                     name="movement-filter"
                     checked={filter === f.value}
-                    onChange={() => setFilter(f.value)}
+                    onChange={() => {
+                      setFilter(f.value);
+                      setPages(1);
+                    }}
                   />
                   {t(f.label)}
                 </label>
@@ -283,21 +307,31 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
           )}
           {searching ? (
             <p className="hint" role="status">
-              {found > 0
-                ? t('search.results', { n: found })
-                : t('search.empty', { query: query.trim() })}
+              {found > 0 ? (
+                t('search.results', { n: found })
+              ) : (
+                <>
+                  {t(filterInfo.noMatch, { query: query.trim() })}
+                  {filter !== 'all' && (
+                    <>
+                      {' '}
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => {
+                          setFilter('all');
+                          setPages(1);
+                        }}
+                      >
+                        {t('search.searchAll')}
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
             </p>
           ) : (
-            loaded &&
-            total === 0 && (
-              <p className="empty">
-                {filter === 'expense'
-                  ? t('home.emptyExpenses')
-                  : filter === 'income'
-                    ? t('home.emptyIncomes')
-                    : t('home.empty')}
-              </p>
-            )
+            loaded && total === 0 && <p className="empty">{t(filterInfo.empty)}</p>
           )}
           <MovementList days={days} lookup={lookup} />
           {!searching && shown < total && (

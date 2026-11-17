@@ -93,7 +93,6 @@ export const es = {
   'home.filterAll': 'Todo',
   'home.filterExpenses': 'Gastos',
   'home.filterIncomes': 'Ingresos',
-  'home.emptyExpenses': 'No hay gastos este mes.',
   'home.emptyIncomes': 'No hay ingresos este mes.',
   'home.latest': 'Movimientos',
   'home.empty': 'Aún no hay gastos este mes. Pulsa + para apuntar el primero.',
@@ -147,6 +146,9 @@ export const es = {
   'search.clear': 'Borrar búsqueda',
   'search.results': '{n} resultados',
   'search.empty': 'Ningún movimiento coincide con «{query}».',
+  'search.emptyExpenses': 'Ningún gasto coincide con «{query}».',
+  'search.emptyIncomes': 'Ningún ingreso coincide con «{query}».',
+  'search.searchAll': 'Buscar en todo',
 
   'goal.canSpend': 'Puedes gastar {amount} este mes',
   'goal.perDay': 'Te quedan {amount} al día durante {days} días',

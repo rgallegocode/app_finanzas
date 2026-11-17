@@ -273,8 +273,9 @@ describe('App (modo demo)', () => {
     expect(earned().length).toBe(0);
     expect(spent().length).toBeGreaterThan(0);
     await user.type(screen.getByLabelText('Buscar movimientos'), 'nómina');
-    expect(await screen.findByText(/Ningún movimiento coincide/)).toBeTruthy();
-    await user.click(screen.getByRole('radio', { name: 'Todo' }));
+    expect(await screen.findByText(/Ningún gasto coincide/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Buscar en todo' }));
+    expect(screen.getByRole('radio', { name: 'Todo' })).toHaveProperty('checked', true);
     expect(await screen.findByText(/\d+ resultados?/)).toBeTruthy();
   });
 
