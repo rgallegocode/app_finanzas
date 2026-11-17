@@ -91,7 +91,6 @@ export const en: Messages = {
   'home.filterAll': 'All',
   'home.filterExpenses': 'Expenses',
   'home.filterIncomes': 'Income',
-  'home.emptyExpenses': 'No expenses this month.',
   'home.emptyIncomes': 'No income this month.',
   'home.latest': 'Transactions',
   'home.empty': 'No expenses yet this month. Tap + to log the first one.',
@@ -144,6 +143,9 @@ export const en: Messages = {
   'search.clear': 'Clear search',
   'search.results': '{n} results',
   'search.empty': 'No transactions match “{query}”.',
+  'search.emptyExpenses': 'No expenses match “{query}”.',
+  'search.emptyIncomes': 'No income matches “{query}”.',
+  'search.searchAll': 'Search all',
 
   'goal.canSpend': 'You can spend {amount} this month',
   'goal.perDay': '{amount} a day left for {days} days',
