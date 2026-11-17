@@ -52,6 +52,7 @@ describe('codec de filas', () => {
 
   it('recurrentes: frecuencia y activo en español', () => {
     const r: Recurring = {
+      kind: 'expense',
       id: 'spotify',
       name: 'Spotify',
       amount: 1199,
@@ -72,6 +73,10 @@ describe('codec de filas', () => {
     expect(recurringSchema.fromRow(row)).toEqual(r);
     const plazos = { ...r, frequency: 'monthly' as const, interval: 3, endDate: '2027-02-03' };
     expect(recurringSchema.fromRow(recurringSchema.toRow(plazos))).toEqual(plazos);
+    expect(row[13]).toBe('gasto');
+    const nomina = { ...r, kind: 'income' as const, id: 'nomina' };
+    expect(recurringSchema.toRow(nomina)[13]).toBe('ingreso');
+    expect(recurringSchema.fromRow(recurringSchema.toRow(nomina))).toEqual(nomina);
   });
 
   it('filas antiguas (formato 4) sin las columnas nuevas', () => {
@@ -88,11 +93,14 @@ describe('codec de filas', () => {
       't',
       '',
     ]);
-    expect(rec).toMatchObject({ interval: 1, endDate: '' });
+    expect(rec).toMatchObject({ interval: 1, endDate: '', kind: 'expense' });
     expect(categoriesSchema.fromRow(['c', 'Cafés', 'coffee', '#000', 0, 't', ''])?.kind).toBe(
       'expense',
     );
-    expect(incomesSchema.fromRow(['i', '2026-11-01', 10, 'n', 't', 't', ''])?.categoryId).toBe('');
+    expect(incomesSchema.fromRow(['i', '2026-11-01', 10, 'n', 't', 't', ''])).toMatchObject({
+      categoryId: '',
+      recurringId: '',
+    });
   });
 
   it('categorías de ingreso', () => {
@@ -195,6 +203,7 @@ describe('incomesSchema', () => {
       date: '2026-11-28',
       amount: 215000,
       categoryId: 'ingreso-nomina',
+      recurringId: '',
       note: 'Nómina',
       createdAt: '2026-11-28T08:00:00.000Z',
       updatedAt: '2026-11-28T08:00:00.000Z',
@@ -203,6 +212,8 @@ describe('incomesSchema', () => {
     const row = incomesSchema.toRow(nomina);
     expect(row[2]).toBe(2150);
     expect(incomesSchema.fromRow(row)).toEqual(nomina);
+    const generada = { ...nomina, id: 'nomina-2026-11', recurringId: 'nomina' };
+    expect(incomesSchema.fromRow(incomesSchema.toRow(generada))).toEqual(generada);
   });
 });
 

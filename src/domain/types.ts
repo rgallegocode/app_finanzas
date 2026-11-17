@@ -46,6 +46,8 @@ export interface Income extends Syncable {
   /** Categoría de ingreso; vacío ('') si no tiene (los ingresos anteriores a las categorías). */
   categoryId: string;
   note: string;
+  /** Vacío ('') si el ingreso es manual; si no, el recurrente que lo generó (la nómina). */
+  recurringId: string;
   createdAt: string;
 }
 
@@ -57,6 +59,8 @@ export interface Setting extends Syncable {
 export type Frequency = 'monthly' | 'yearly' | 'weekly';
 
 export interface Recurring extends Syncable {
+  /** Gasto (alquiler, Spotify…) o ingreso (la nómina). Genera gastos o ingresos según esto. */
+  kind: CategoryKind;
   name: string;
   amount: Cents;
   categoryId: string;

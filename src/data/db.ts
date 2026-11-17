@@ -88,6 +88,23 @@ export class FinanzasDB extends Dexie {
           });
         await this.seedIncomeCategories(tx);
       });
+    // v6: recurrentes de ingreso (Recurring.kind) y los ingresos que generan (Income.recurringId).
+    this.version(6)
+      .stores({ incomes: 'id, date, recurringId' })
+      .upgrade(async (tx) => {
+        await tx
+          .table('recurring')
+          .toCollection()
+          .modify((r: Partial<Recurring>) => {
+            r.kind ??= 'expense';
+          });
+        await tx
+          .table('incomes')
+          .toCollection()
+          .modify((i: Partial<Income>) => {
+            i.recurringId ??= '';
+          });
+      });
     this.on('populate', async (tx) => {
       await tx.table('categories').bulkAdd(defaultCategories());
       await this.seedIncomeCategories(tx);

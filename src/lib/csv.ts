@@ -62,18 +62,23 @@ export function expensesToCsv(
 const byDate = <T extends { date: string; createdAt: string }>(a: T, b: T) =>
   a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt);
 
-/** CSV de ingresos: fecha, importe, nota. */
+/** CSV de ingresos: fecha, importe, nota y si lo generó un recurrente (la nómina). */
 export function incomesToCsv(
   incomes: Income[],
-  labels: Pick<CsvLabels, 'date' | 'amount' | 'note'>,
+  labels: Pick<CsvLabels, 'date' | 'amount' | 'note' | 'recurring' | 'yes'>,
   locale: string,
 ): string {
   const { number, join } = csvFormat(locale);
   const rows = incomes
     .filter((i) => !i.deleted)
     .sort(byDate)
-    .map((i) => [formatDate(i.date, locale), number(i.amount / 100, 2), i.note]);
-  return join([[labels.date, labels.amount, labels.note], ...rows]);
+    .map((i) => [
+      formatDate(i.date, locale),
+      number(i.amount / 100, 2),
+      i.note,
+      i.recurringId ? labels.yes : '',
+    ]);
+  return join([[labels.date, labels.amount, labels.note, labels.recurring], ...rows]);
 }
 
 export interface InvestmentCsvLabels {

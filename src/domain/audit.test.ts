@@ -3,6 +3,7 @@ import { annualCost, monthsBetween, subscriptionAudit } from './audit';
 import type { Recurring } from './types';
 
 const rec = (over: Partial<Recurring>): Recurring => ({
+  kind: 'expense',
   id: 'r',
   name: 'r',
   amount: 1000,

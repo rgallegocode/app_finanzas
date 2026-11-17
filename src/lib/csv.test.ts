@@ -116,23 +116,18 @@ describe('investmentOpsToCsv', () => {
 });
 
 describe('incomesToCsv', () => {
-  it('fecha, importe y nota', () => {
+  it('fecha, importe, nota y si es recurrente', () => {
+    const base = { categoryId: '', createdAt: '', updatedAt: '', deleted: false };
     const csv = incomesToCsv(
       [
-        {
-          id: 'i1',
-          date: '2026-11-01',
-          amount: 215000,
-          categoryId: '',
-          note: 'Nómina',
-          createdAt: '',
-          updatedAt: '',
-          deleted: false,
-        },
+        { ...base, id: 'i1', date: '2026-11-01', amount: 215000, recurringId: 'n', note: 'Nómina' },
+        { ...base, id: 'i2', date: '2026-11-03', amount: 4500, recurringId: '', note: 'Bizum' },
       ],
-      { date: 'fecha', amount: 'importe', note: 'nota' },
+      { date: 'fecha', amount: 'importe', note: 'nota', recurring: 'recurrente', yes: 'sí' },
       'es-ES',
     );
-    expect(csv).toBe('fecha;importe;nota\r\n01/11/2026;2150,00;Nómina');
+    expect(csv).toBe(
+      'fecha;importe;nota;recurrente\r\n01/11/2026;2150,00;Nómina;sí\r\n03/11/2026;45,00;Bizum;',
+    );
   });
 });

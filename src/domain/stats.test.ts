@@ -169,6 +169,7 @@ const inc = (id: string, date: string, amount: number): Income => ({
   date,
   amount,
   categoryId: '',
+  recurringId: '',
   note: '',
   createdAt: `${date}T09:00:00Z`,
   updatedAt: '',

@@ -5,6 +5,7 @@ import {
   monthClose,
   parseGoal,
   pendingRecurring,
+  pendingRecurringIncome,
   spendingAllowance,
 } from './goal';
 import type { Recurring } from './types';
@@ -28,6 +29,7 @@ describe('parseGoal', () => {
 });
 
 const rec = (over: Partial<Recurring>): Recurring => ({
+  kind: 'expense',
   id: 'r',
   name: 'r',
   amount: 1000,
@@ -207,5 +209,18 @@ describe('monthClose', () => {
       budgetLeft: null,
       goalDiff: null,
     });
+  });
+});
+
+describe('recurrentes de ingreso en lo pendiente del mes', () => {
+  it('la nómina no se resta de lo que puedes gastar; se suma aparte', () => {
+    const today = '2026-11-13';
+    const list = [
+      rec({ id: 'a', chargeDay: 20, amount: 1000 }),
+      rec({ id: 'n', kind: 'income', chargeDay: 28, amount: 215000 }),
+      rec({ id: 'm', kind: 'income', chargeDay: 5, amount: 9999 }), // ya entró
+    ];
+    expect(pendingRecurring(list, today)).toBe(1000);
+    expect(pendingRecurringIncome(list, today)).toBe(215000);
   });
 });

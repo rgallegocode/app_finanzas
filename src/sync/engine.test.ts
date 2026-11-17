@@ -49,6 +49,7 @@ const sheetExpenses = (store: FakeSpreadsheetStore) =>
 const tick = () => new Promise((r) => setTimeout(r, 5));
 
 const alquiler: Recurring = {
+  kind: 'expense',
   id: 'alquiler',
   name: 'Alquiler',
   amount: 75000,

@@ -1,5 +1,5 @@
 import { parseISODate } from '../lib/dates';
-import { hasEnded, intervalOf } from './schedule';
+import { expenseRecurring, hasEnded, intervalOf } from './schedule';
 import type { Cents, Frequency, ISODate, Recurring } from './types';
 
 /** Categoría por defecto de las suscripciones (src/data/defaults.ts). */
@@ -36,7 +36,7 @@ export interface AuditItem {
 }
 
 export interface SubscriptionAudit {
-  /** Coste anual de todos los recurrentes activos. */
+  /** Coste anual de todos los recurrentes de gasto activos. */
   annualTotal: Cents;
   /** Coste anual de los de la categoría Suscripciones. */
   subscriptionsAnnual: Cents;
@@ -45,7 +45,7 @@ export interface SubscriptionAudit {
 }
 
 export function subscriptionAudit(recurring: Recurring[], today: ISODate): SubscriptionAudit {
-  const items = recurring
+  const items = expenseRecurring(recurring)
     .filter((r) => r.active && !r.deleted && !hasEnded(r, today))
     .map((r) => {
       const monthsActive = Math.max(0, monthsBetween(r.startDate, today));

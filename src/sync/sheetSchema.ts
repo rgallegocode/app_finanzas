@@ -30,11 +30,12 @@ export const SPREADSHEET_TITLE = 'Finanzas App';
  *   4. Ajustes (objetivo de ahorro).
  *   5. Categorías.tipo (gasto/ingreso), Ingresos.categoría, Recurrentes.cadaN y fechaFin
  *      (columnas nuevas al final: las filas antiguas las leen vacías y valen lo de siempre).
+ *   6. Recurrentes.tipo (gasto/ingreso) e Ingresos.recurrenteId, también al final.
  * Para cambiar el formato: súbela, añade aquí la línea y, si hace falta algo más que crear
  * pestañas o reescribir cabeceras, añade el paso en planUpgrade. Una app con una versión
  * anterior se niega a sincronizar con una hoja más nueva y pide recargar (se actualiza sola).
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export type TableName =
   | 'expenses'
@@ -145,6 +146,7 @@ export const recurringSchema: TableSchema<Recurring> = {
     'borrado',
     'cadaN',
     'fechaFin',
+    'tipo',
   ],
   toRow: (r) => [
     r.id,
@@ -160,6 +162,7 @@ export const recurringSchema: TableSchema<Recurring> = {
     r.deleted ? 'sí' : '',
     r.interval,
     r.endDate,
+    r.kind === 'income' ? 'ingreso' : 'gasto',
   ],
   fromRow: (r) => {
     const id = str(r[0]);
@@ -179,6 +182,7 @@ export const recurringSchema: TableSchema<Recurring> = {
       deleted: yes(r[10]),
       interval: Math.min(99, Math.max(1, Math.round(num(r[11])) || 1)),
       endDate: toISODate(r[12]),
+      kind: str(r[13]).trim().toLowerCase() === 'ingreso' ? 'income' : 'expense',
     };
   },
 };
@@ -307,7 +311,17 @@ export const investmentOpsSchema: TableSchema<InvestmentOp> = {
 
 export const incomesSchema: TableSchema<Income> = {
   sheet: 'Ingresos',
-  headers: ['id', 'fecha', 'importe', 'nota', 'creadoEn', 'modificadoEn', 'borrado', 'categoría'],
+  headers: [
+    'id',
+    'fecha',
+    'importe',
+    'nota',
+    'creadoEn',
+    'modificadoEn',
+    'borrado',
+    'categoría',
+    'recurrenteId',
+  ],
   toRow: (i) => [
     i.id,
     i.date,
@@ -317,6 +331,7 @@ export const incomesSchema: TableSchema<Income> = {
     i.updatedAt,
     i.deleted ? 'sí' : '',
     i.categoryId,
+    i.recurringId,
   ],
   fromRow: (r) => {
     const id = str(r[0]);
@@ -330,6 +345,7 @@ export const incomesSchema: TableSchema<Income> = {
       updatedAt: str(r[5]),
       deleted: yes(r[6]),
       categoryId: str(r[7]),
+      recurringId: str(r[8]),
     };
   },
 };

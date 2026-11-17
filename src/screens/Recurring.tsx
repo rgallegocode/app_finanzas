@@ -9,17 +9,21 @@ import { Sheet } from '../components/Sheet';
 import { TopBar } from '../components/TopBar';
 import { deleteRecurring, saveRecurring, setRecurringActive } from '../data/repo';
 import { annualCost, subscriptionAudit } from '../domain/audit';
-import { pendingRecurring } from '../domain/goal';
+import { pendingRecurring, pendingRecurringIncome } from '../domain/goal';
 import {
+  expenseRecurring,
   hasEnded,
+  incomeRecurring,
   intervalOf,
+  isIncomeRecurring,
   monthlyEquivalent,
   nextCharge,
   nextCharges,
   remainingInstallments,
   totalMonthlyCommitted,
+  totalMonthlyIncome,
 } from '../domain/schedule';
-import type { Frequency, Recurring as R } from '../domain/types';
+import type { CategoryKind, Frequency, Recurring as R } from '../domain/types';
 import { todayISO } from '../lib/dates';
 import { frequencyLabel, nextChargeText } from '../app/recurringText';
 import { centsToInput, parseAmount } from '../lib/money';
@@ -48,7 +52,10 @@ export function Recurring() {
         : nextKey(a, today).localeCompare(nextKey(b, today))),
   );
   const leftThisMonth = pendingRecurring(items, today);
-  const next = nextChargeText(nextCharges(items, today));
+  const next = nextChargeText(nextCharges(expenseRecurring(items), today));
+  const incomes = incomeRecurring(items);
+  const incomeLeft = pendingRecurringIncome(items, today);
+  const nextIncome = nextChargeText(nextCharges(incomes, today), true);
 
   return (
     <>
@@ -67,7 +74,7 @@ export function Recurring() {
           )}
         </section>
 
-        {items.some((r) => r.active) && (
+        {expenseRecurring(items).some((r) => r.active) && (
           <section className="card summary" aria-labelledby="recurring-left">
             <p id="recurring-left" className="summary-label">
               {t('recurring.leftThisMonth')}
@@ -78,6 +85,25 @@ export function Recurring() {
               <p className="today-left">{t('recurring.noneLeftThisMonth')}</p>
             )}
             <p className="hint">{next ?? t('recurring.noUpcoming')}</p>
+          </section>
+        )}
+
+        {incomes.some((r) => r.active) && (
+          <section className="card summary" aria-labelledby="recurring-income-left">
+            <p id="recurring-income-left" className="summary-label">
+              {t('recurring.incomeLeftThisMonth')}
+            </p>
+            {incomeLeft > 0 ? (
+              <p className="summary-subtotal amount positive">+{fmt.money(incomeLeft)}</p>
+            ) : (
+              <p className="today-left">{t('recurring.noneIncomeLeftThisMonth')}</p>
+            )}
+            <p className="hint">{nextIncome ?? t('recurring.noUpcomingIncome')}</p>
+            <p className="hint">
+              {t('recurring.incomeMonthly', {
+                amount: fmt.money(totalMonthlyIncome(items, today)),
+              })}
+            </p>
           </section>
         )}
 
@@ -105,6 +131,7 @@ export function Recurring() {
             const ended = hasEnded(r, today) || (r.active && !nextCharge(r, today));
             const left = remainingInstallments(r, today);
             const nextDate = nextCharge(r, today)?.date;
+            const income = isIncomeRecurring(r);
             return (
               <li
                 key={r.id}
@@ -119,7 +146,9 @@ export function Recurring() {
                       {ended
                         ? t('recurring.ended', { date: fmt.date(r.endDate || today) })
                         : r.active && nextDate
-                          ? t('recurring.next', { date: fmt.date(nextDate) })
+                          ? t(income ? 'recurring.nextIncomeDate' : 'recurring.next', {
+                              date: fmt.date(nextDate),
+                            })
                           : t('recurring.paused')}
                     </span>
                     {!ended && left !== null && (
@@ -139,7 +168,10 @@ export function Recurring() {
                     )}
                   </span>
                   <span className="amount-col">
-                    <span className="amount">{fmt.money(r.amount)}</span>
+                    <span className={`amount${income ? ' positive' : ''}`}>
+                      {income ? '+' : ''}
+                      {fmt.money(r.amount)}
+                    </span>
                     {(r.frequency !== 'monthly' || intervalOf(r) > 1) && (
                       <span className="expense-sub">
                         {t('recurring.perMonth', {
@@ -215,8 +247,12 @@ function RecurringForm({
   onDelete: (r: R) => void;
 }) {
   const db = useDb();
-  const categories = useCategories() ?? [];
+  const expenseCategories = useCategories('expense') ?? [];
+  const incomeCategories = useCategories('income') ?? [];
   const today = todayISO();
+  const [kind, setKind] = useState<CategoryKind>(initial?.kind ?? 'expense');
+  const isIncome = kind === 'income';
+  const categories = isIncome ? incomeCategories : expenseCategories;
   const [name, setName] = useState(initial?.name ?? '');
   const [amount, setAmount] = useState(
     initial ? centsToInput(initial.amount, settings.locale) : '',
@@ -242,6 +278,7 @@ function RecurringForm({
         : Math.min(31, Math.max(1, chargeDay));
     await saveRecurring(db, {
       id: initial?.id,
+      kind,
       name: name.trim(),
       amount: cents,
       categoryId,
@@ -257,12 +294,41 @@ function RecurringForm({
 
   return (
     <form className="form" onSubmit={submit} noValidate>
+      {/* El tipo solo se elige al crearlo: cambiarlo después rellenaría cobros ya pasados. */}
+      {!initial && (
+        <fieldset className="segmented kind-switch">
+          <legend className="sr-only">{t('add.kind')}</legend>
+          {(['expense', 'income'] as const).map((k) => (
+            <label key={k} className={kind === k ? 'selected' : undefined}>
+              <input
+                type="radio"
+                name="recurring-kind"
+                checked={kind === k}
+                onChange={() => {
+                  setKind(k);
+                  setCategoryId(
+                    k === 'income'
+                      ? ((
+                          incomeCategories.find((c) => c.id === 'ingreso-nomina') ??
+                          incomeCategories[0]
+                        )?.id ?? '')
+                      : 'suscripciones',
+                  );
+                }}
+              />
+              {k === 'income' ? t('add.kindIncome') : t('add.kindExpense')}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <label className="field">
         <span>{t('recurring.name')}</span>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={t('recurring.namePlaceholder')}
+          placeholder={t(
+            isIncome ? 'recurring.incomeNamePlaceholder' : 'recurring.namePlaceholder',
+          )}
           maxLength={60}
           required
         />
@@ -284,6 +350,7 @@ function RecurringForm({
       <label className="field">
         <span>{t('add.category')}</span>
         <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          {isIncome && <option value="">{t('common.noCategory')}</option>}
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -325,7 +392,7 @@ function RecurringForm({
           </label>
         ) : (
           <label className="field">
-            <span>{t('recurring.chargeDay')}</span>
+            <span>{t(isIncome ? 'recurring.incomeDay' : 'recurring.chargeDay')}</span>
             <input
               type="number"
               inputMode="numeric"

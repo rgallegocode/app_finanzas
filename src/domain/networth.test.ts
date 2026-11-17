@@ -20,6 +20,7 @@ const inc = (date: string, amount: number, createdAt = `${date}T09:00:00.000Z`):
   date,
   amount,
   categoryId: '',
+  recurringId: '',
   createdAt,
 });
 const op = (date: string, type: 'buy' | 'sell', amount: number): InvestmentOp => ({

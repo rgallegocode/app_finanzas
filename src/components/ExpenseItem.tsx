@@ -65,9 +65,12 @@ export function IncomeItem({
       }
       title={label}
       sub={income.note && category ? category.name : undefined}
+      badge={
+        income.recurringId ? <Repeat className="recurring-badge" size={16} aria-hidden /> : null
+      }
       amount={amount}
       positive
-      ariaLabel={`${t('income.untitled')}: ${label}, ${amount}`}
+      ariaLabel={`${t('income.untitled')}: ${label}, ${amount}${income.recurringId ? `, ${t('common.recurringIncomeBadge')}` : ''}`}
       onOpen={onOpen}
       onDelete={onDelete}
     />
