@@ -44,6 +44,8 @@ describe('seedDemo en inglés', () => {
     expect((await enDb.recurring.get('alquiler'))?.name).toBe('Rent');
     expect((await enDb.incomes.toArray())[0]?.note).toBe('Salary');
     expect((await esDb.incomes.toArray())[0]?.note).toBe('Nómina');
+    expect((await esDb.incomes.toArray()).every((i) => i.recurringId === 'nomina')).toBe(true);
+    expect((await enDb.recurring.get('nomina'))?.kind).toBe('income');
 
     for (const db of [esDb, enDb]) {
       db.close();

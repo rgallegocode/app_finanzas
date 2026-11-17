@@ -61,7 +61,13 @@ export function Settings() {
     download(
       incomesToCsv(
         all,
-        { date: t('csv.date'), amount: t('csv.amount'), note: t('csv.note') },
+        {
+          date: t('csv.date'),
+          amount: t('csv.amount'),
+          note: t('csv.note'),
+          recurring: t('csv.recurring'),
+          yes: t('csv.yes'),
+        },
         settings.locale,
       ),
       t('csv.incomesFilename'),

@@ -39,6 +39,7 @@ export const es = {
   'common.yesterday': 'Ayer',
   'common.noCategory': 'Sin categoría',
   'common.recurringBadge': 'Gasto recurrente',
+  'common.recurringIncomeBadge': 'Ingreso recurrente',
   'common.skip': 'Saltar al contenido',
 
   'month.prev': 'Mes anterior',
@@ -206,7 +207,8 @@ export const es = {
   'recurring.title': 'Recurrentes',
   'recurring.committed': 'Comprometido al mes',
   'recurring.committedHint': 'Las cuotas anuales se reparten entre 12 meses.',
-  'recurring.empty': 'No tienes gastos periódicos. Añade el alquiler, Spotify o tus suscripciones.',
+  'recurring.empty':
+    'No tienes recurrentes. Añade el alquiler, Spotify, tus suscripciones o tu nómina.',
   'recurring.add': 'Añadir recurrente',
   'recurring.new': 'Nuevo recurrente',
   'recurring.edit': 'Editar recurrente',
@@ -250,6 +252,15 @@ export const es = {
   'recurring.nextChargeMany': 'Próximo cobro: {amount} el {date} ({names})',
   'recurring.noUpcoming': 'No hay cobros próximos',
   'recurring.noneLeftThisMonth': 'Ya está todo cobrado este mes',
+  'recurring.incomeNamePlaceholder': 'Nómina, pensión…',
+  'recurring.incomeDay': 'Día de ingreso',
+  'recurring.nextIncomeDate': 'Próximo ingreso: {date}',
+  'recurring.incomeMonthly': 'Entran {amount} al mes por recurrentes',
+  'recurring.incomeLeftThisMonth': 'Queda por ingresar este mes',
+  'recurring.noneIncomeLeftThisMonth': 'Ya ha entrado todo este mes',
+  'recurring.nextIncome': 'Próximo ingreso: {amount} de {name}, el {date}',
+  'recurring.nextIncomeMany': 'Próximo ingreso: {amount} el {date} ({names})',
+  'recurring.noUpcomingIncome': 'No hay ingresos próximos',
 
   'inv.title': 'Inversiones',
   'inv.value': 'Valor de tu cartera',

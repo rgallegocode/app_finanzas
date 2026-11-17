@@ -26,7 +26,7 @@ import {
   SAVINGS_GOAL_KEY,
   type MonthClose,
 } from '../domain/goal';
-import { nextCharges } from '../domain/schedule';
+import { expenseRecurring, nextCharges } from '../domain/schedule';
 import { searchExpenses, searchIncomes } from '../domain/search';
 import type { MessageKey } from '../i18n';
 import { nextChargeText } from '../app/recurringText';
@@ -94,7 +94,7 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   const goal = parseGoal(goalText);
   const past = month < monthOf(today);
   const recurringLeft = pendingRecurring(recurring ?? [], today);
-  const next = nextChargeText(nextCharges(recurring ?? [], today));
+  const next = nextChargeText(nextCharges(expenseRecurring(recurring ?? []), today));
   const s = homeSummary({
     month,
     today,

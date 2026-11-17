@@ -1,5 +1,5 @@
 import { addDays, monthOf, monthRange, parseISODate, daysInMonth } from '../lib/dates';
-import { chargesBetween } from './schedule';
+import { chargesBetween, expenseRecurring, incomeRecurring } from './schedule';
 import type { Cents, ISODate, MonthKey, Recurring } from './types';
 
 /** Objetivo de ahorro mensual: un porcentaje de los ingresos o una cantidad fija. */
@@ -32,10 +32,19 @@ export function goalAmount(goal: SavingsGoal, income: Cents): Cents {
   return goal.kind === 'percent' ? Math.round(income * goal.value) : goal.value;
 }
 
-/** Cobros de recurrentes activos que aún faltan este mes (después de hoy). */
+/** Cobros de recurrentes de gasto activos que aún faltan este mes (después de hoy). */
 export function pendingRecurring(recurring: Recurring[], today: ISODate): Cents {
   const { end } = monthRange(monthOf(today));
-  return chargesBetween(recurring, addDays(today, 1), end).reduce(
+  return chargesBetween(expenseRecurring(recurring), addDays(today, 1), end).reduce(
+    (sum, c) => sum + c.recurring.amount,
+    0,
+  );
+}
+
+/** Ingresos de recurrentes (la nómina) que aún faltan por entrar este mes (después de hoy). */
+export function pendingRecurringIncome(recurring: Recurring[], today: ISODate): Cents {
+  const { end } = monthRange(monthOf(today));
+  return chargesBetween(incomeRecurring(recurring), addDays(today, 1), end).reduce(
     (sum, c) => sum + c.recurring.amount,
     0,
   );

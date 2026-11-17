@@ -7,10 +7,12 @@ import {
   nextOccurrence,
   remainingInstallments,
   totalMonthlyCommitted,
+  totalMonthlyIncome,
 } from './schedule';
 import type { Recurring } from './types';
 
 const base: Recurring = {
+  kind: 'expense',
   id: 'alquiler',
   name: 'Alquiler',
   amount: 75000,
@@ -163,5 +165,15 @@ describe('próximos cobros', () => {
     // El cobro de hoy ya está apuntado: el próximo es el siguiente.
     expect(nextCharges([b], '2026-11-25').map((x) => x.date)).toEqual(['2026-12-25']);
     expect(nextCharges([], '2026-11-16')).toEqual([]);
+  });
+});
+
+describe('recurrentes de ingreso', () => {
+  const nomina: Recurring = { ...base, kind: 'income', id: 'nomina', amount: 215000 };
+
+  it('no cuentan como comprometido; se suman aparte como ingreso al mes', () => {
+    expect(totalMonthlyCommitted([base, nomina], '2026-11-12')).toBe(75000);
+    expect(totalMonthlyIncome([base, nomina], '2026-11-12')).toBe(215000);
+    expect(totalMonthlyIncome([{ ...nomina, active: false }], '2026-11-12')).toBe(0);
   });
 });

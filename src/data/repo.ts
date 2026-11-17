@@ -1,6 +1,6 @@
 import { budgetAlert, type BudgetAlert } from '../domain/alerts';
 import { budgetId, copyPreviousBudgets } from '../domain/budget';
-import { generateDueExpenses, periodStart } from '../domain/recurring';
+import { generateDueExpenses, generateDueIncomes, periodStart } from '../domain/recurring';
 import type {
   Budget,
   Category,
@@ -113,6 +113,8 @@ export async function saveIncome(
     {
       ...data,
       id: data.id ?? newId(),
+      // Editar la nómina de un mes no la desvincula de su recurrente.
+      recurringId: existing?.recurringId ?? '',
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
       deleted: false,
@@ -167,19 +169,27 @@ export async function deleteRecurring(db: FinanzasDB, r: Recurring): Promise<voi
   await save(db, 'recurring', [touch({ ...r, deleted: true, active: false })]);
 }
 
-/** Genera los cobros pendientes de todos los recurrentes activos hasta hoy. */
+/**
+ * Genera los cobros pendientes de todos los recurrentes activos hasta hoy: gastos y, de los
+ * recurrentes de ingreso, ingresos. Devuelve cuántas filas se crearon.
+ */
 export async function generateRecurringExpenses(
   db: FinanzasDB,
   today = todayISO(),
 ): Promise<number> {
   const recurring = await db.recurring.toArray();
   if (!recurring.some((r) => r.active && !r.deleted)) return 0;
-  const existing = new Set(
+  const existingExpenses = new Set(
     (await db.expenses.where('recurringId').notEqual('').primaryKeys()) as string[],
   );
-  const due = generateDueExpenses(recurring, existing, today);
-  await save(db, 'expenses', due);
-  return due.length;
+  const existingIncomes = new Set(
+    (await db.incomes.where('recurringId').notEqual('').primaryKeys()) as string[],
+  );
+  const expenses = generateDueExpenses(recurring, existingExpenses, today);
+  const incomes = generateDueIncomes(recurring, existingIncomes, today);
+  await save(db, 'expenses', expenses);
+  await save(db, 'incomes', incomes);
+  return expenses.length + incomes.length;
 }
 
 // ---- Presupuestos ----

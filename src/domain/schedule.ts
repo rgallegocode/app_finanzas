@@ -97,6 +97,17 @@ export function hasEnded(r: Recurring, date: ISODate): boolean {
   return !!r.endDate && r.endDate < date;
 }
 
+/** ¿Genera ingresos (la nómina) en vez de gastos? Los recurrentes de siempre son de gasto. */
+export const isIncomeRecurring = (r: Pick<Recurring, 'kind'>): boolean => r.kind === 'income';
+
+/** Solo los recurrentes de gasto: lo comprometido, lo que queda por cobrar, la auditoría… */
+export const expenseRecurring = <T extends Pick<Recurring, 'kind'>>(list: T[]): T[] =>
+  list.filter((r) => !isIncomeRecurring(r));
+
+/** Solo los recurrentes de ingreso (nómina, alquiler que cobras…). */
+export const incomeRecurring = <T extends Pick<Recurring, 'kind'>>(list: T[]): T[] =>
+  list.filter(isIncomeRecurring);
+
 /** Próximo cobro en `from` o después, o null si el recurrente termina antes. */
 export function nextCharge(r: Recurring, from: ISODate): Occurrence | null {
   const occ = nextOccurrence(r, from);
@@ -161,9 +172,19 @@ export function monthlyEquivalent(amount: Cents, frequency: Frequency, interval 
   }
 }
 
-/** Compromiso mensual de los recurrentes activos (sin los plazos ya terminados). */
-export function totalMonthlyCommitted(recurring: Recurring[], today?: ISODate): Cents {
+/** Suma mensual equivalente de los recurrentes activos (sin los plazos ya terminados). */
+function monthlyTotal(recurring: Recurring[], today?: ISODate): Cents {
   return recurring
     .filter((r) => r.active && !(today && hasEnded(r, today)))
     .reduce((sum, r) => sum + monthlyEquivalent(r.amount, r.frequency, intervalOf(r)), 0);
+}
+
+/** Compromiso mensual de los recurrentes de gasto activos. */
+export function totalMonthlyCommitted(recurring: Recurring[], today?: ISODate): Cents {
+  return monthlyTotal(expenseRecurring(recurring), today);
+}
+
+/** Lo que entra al mes por recurrentes de ingreso activos (la nómina). */
+export function totalMonthlyIncome(recurring: Recurring[], today?: ISODate): Cents {
+  return monthlyTotal(incomeRecurring(recurring), today);
 }

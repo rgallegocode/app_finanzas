@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { mergeRecords } from './merge';
-import { generateDueExpenses, periodStart } from './recurring';
+import { generateDueExpenses, generateDueIncomes, periodStart } from './recurring';
 import type { Expense, Recurring } from './types';
 
 const alquiler: Recurring = {
+  kind: 'expense',
   id: 'alquiler',
   name: 'Alquiler',
   amount: 75000,
@@ -151,5 +152,47 @@ describe('periodStart', () => {
     expect(periodStart('monthly', '2026-11-12')).toBe('2026-11-01');
     expect(periodStart('yearly', '2026-11-12')).toBe('2026-11-01');
     expect(periodStart('weekly', '2026-11-12')).toBe('2026-11-09');
+  });
+});
+
+describe('recurrentes de ingreso (la nómina)', () => {
+  const nomina: Recurring = {
+    ...alquiler,
+    kind: 'income',
+    id: 'nomina',
+    name: 'Nómina',
+    amount: 215000,
+    categoryId: 'ingreso-nomina',
+    chargeDay: 28,
+  };
+
+  it('generan ingresos deterministas, no gastos', () => {
+    expect(ids(generateDueExpenses([alquiler, nomina], new Set(), '2026-11-12'))).toEqual([
+      'alquiler-2026-09',
+      'alquiler-2026-10',
+      'alquiler-2026-11',
+    ]);
+    const out = generateDueIncomes([alquiler, nomina], new Set(), '2026-11-12');
+    expect(out.map((i) => i.id)).toEqual(['nomina-2026-09', 'nomina-2026-10']);
+    expect(out[1]).toEqual({
+      id: 'nomina-2026-10',
+      date: '2026-10-28',
+      amount: 215000,
+      categoryId: 'ingreso-nomina',
+      note: 'Nómina',
+      recurringId: 'nomina',
+      createdAt: '2026-10-28T00:00:00.000Z',
+      updatedAt: '1970-01-01T00:00:00.000Z',
+      deleted: false,
+    });
+  });
+
+  it('no duplican lo que ya existe ni lo borrado', () => {
+    const out = generateDueIncomes([nomina], new Set(['nomina-2026-09']), '2026-11-30');
+    expect(out.map((i) => i.id)).toEqual(['nomina-2026-10', 'nomina-2026-11']);
+  });
+
+  it('en pausa no generan nada', () => {
+    expect(generateDueIncomes([{ ...nomina, active: false }], new Set(), '2026-11-30')).toEqual([]);
   });
 });

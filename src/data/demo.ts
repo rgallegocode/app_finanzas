@@ -1,6 +1,6 @@
 import { budgetId } from '../domain/budget';
 import { SAVINGS_GOAL_KEY } from '../domain/goal';
-import { generateDueExpenses } from '../domain/recurring';
+import { generateDueExpenses, generateDueIncomes } from '../domain/recurring';
 import { UNIT_SCALE } from '../domain/investments';
 import { CASH_BALANCE_KEY, cashAnchorToText } from '../domain/networth';
 import type { Budget, Expense, Holding, Income, InvestmentOp, Recurring } from '../domain/types';
@@ -45,6 +45,7 @@ const NOTES_EN: Record<string, string[]> = {
 };
 
 const RECURRING_NAMES_EN: Record<string, string> = {
+  nomina: 'Salary',
   alquiler: 'Rent',
   luz: 'Electricity',
   ia: 'AI subscription',
@@ -55,12 +56,13 @@ const RECURRING_NAMES_EN: Record<string, string> = {
 };
 
 const TEXT = {
-  es: { contribution: 'Aportación periódica', salary: 'Nómina' },
-  en: { contribution: 'Monthly contribution', salary: 'Salary' },
+  es: { contribution: 'Aportación periódica' },
+  en: { contribution: 'Monthly contribution' },
 } as const;
 
 export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
   {
+    kind: 'expense',
     id: 'alquiler',
     name: 'Alquiler',
     amount: 75000,
@@ -75,6 +77,7 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     deleted: false,
   },
   {
+    kind: 'expense',
     id: 'luz',
     name: 'Luz',
     amount: 4290,
@@ -89,6 +92,7 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     deleted: false,
   },
   {
+    kind: 'expense',
     id: 'spotify',
     name: 'Spotify',
     amount: 1199,
@@ -103,6 +107,7 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     deleted: false,
   },
   {
+    kind: 'expense',
     id: 'ia',
     name: 'Suscripción de IA',
     amount: 2200,
@@ -117,6 +122,7 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     deleted: false,
   },
   {
+    kind: 'expense',
     id: 'gimnasio',
     name: 'Gimnasio',
     amount: 3990,
@@ -131,6 +137,7 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     deleted: false,
   },
   {
+    kind: 'expense',
     id: 'dominio',
     name: 'Dominio web',
     amount: 1500,
@@ -146,6 +153,7 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
   },
   // Pago a plazos: las fechas se fijan al crear la demo (ver seedDemo).
   {
+    kind: 'expense',
     id: 'movil',
     name: 'Móvil (plazos)',
     amount: 4163,
@@ -160,6 +168,7 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     deleted: false,
   },
   {
+    kind: 'expense',
     id: 'seguro',
     name: 'Seguro del coche',
     amount: 9800,
@@ -174,6 +183,7 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     deleted: false,
   },
   {
+    kind: 'expense',
     id: 'netflix',
     name: 'Netflix',
     amount: 1399,
@@ -184,6 +194,21 @@ export const DEMO_RECURRING: Omit<Recurring, 'generateFrom'>[] = [
     endDate: '',
     startDate: '2024-01-22',
     active: false,
+    updatedAt: BASELINE_TIMESTAMP,
+    deleted: false,
+  },
+  {
+    kind: 'income',
+    id: 'nomina',
+    name: 'Nómina',
+    amount: 215000,
+    categoryId: 'ingreso-nomina',
+    frequency: 'monthly',
+    chargeDay: 1,
+    interval: 1,
+    endDate: '',
+    startDate: '2024-09-01',
+    active: true,
     updatedAt: BASELINE_TIMESTAMP,
     deleted: false,
   },
@@ -340,17 +365,8 @@ export async function seedDemo(
 
   const { holdings, ops } = demoInvestments(lang, today);
 
-  // Nómina el día 1 de cada mes de la demo.
-  const incomes: Income[] = [addMonths(month, -2), addMonths(month, -1), month].map((m) => ({
-    id: `nomina-${m}`,
-    date: `${m}-01`,
-    amount: 215000,
-    categoryId: 'ingreso-nomina',
-    note: TEXT[lang].salary,
-    createdAt: `${m}-01T08:00:00.000Z`,
-    updatedAt: BASELINE_TIMESTAMP,
-    deleted: false,
-  }));
+  // Nómina el día 1 de cada mes de la demo: la genera su recurrente de ingreso.
+  const incomes: Income[] = generateDueIncomes(recurring, new Set(), today);
 
   const tables = [
     db.expenses,

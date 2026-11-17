@@ -37,6 +37,7 @@ export const en: Messages = {
   'common.yesterday': 'Yesterday',
   'common.noCategory': 'Uncategorised',
   'common.recurringBadge': 'Recurring expense',
+  'common.recurringIncomeBadge': 'Recurring income',
   'common.skip': 'Skip to content',
 
   'month.prev': 'Previous month',
@@ -203,7 +204,8 @@ export const en: Messages = {
   'recurring.title': 'Recurring',
   'recurring.committed': 'Committed per month',
   'recurring.committedHint': 'Yearly charges are spread over 12 months.',
-  'recurring.empty': 'You have no recurring expenses. Add your rent, Spotify or subscriptions.',
+  'recurring.empty':
+    'You have no recurring items. Add your rent, Spotify, subscriptions or salary.',
   'recurring.add': 'Add recurring',
   'recurring.new': 'New recurring',
   'recurring.edit': 'Edit recurring',
@@ -247,6 +249,15 @@ export const en: Messages = {
   'recurring.nextChargeMany': 'Next charge: {amount} on {date} ({names})',
   'recurring.noUpcoming': 'No upcoming charges',
   'recurring.noneLeftThisMonth': 'Everything’s been charged this month',
+  'recurring.incomeNamePlaceholder': 'Salary, pension…',
+  'recurring.incomeDay': 'Payday',
+  'recurring.nextIncomeDate': 'Next payday: {date}',
+  'recurring.incomeMonthly': '{amount} a month comes in from recurring income',
+  'recurring.incomeLeftThisMonth': 'Still to come in this month',
+  'recurring.noneIncomeLeftThisMonth': 'Everything has come in this month',
+  'recurring.nextIncome': 'Next income: {amount} from {name} on {date}',
+  'recurring.nextIncomeMany': 'Next income: {amount} on {date} ({names})',
+  'recurring.noUpcomingIncome': 'No upcoming income',
 
   'inv.title': 'Investments',
   'inv.value': 'Portfolio value',

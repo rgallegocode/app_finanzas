@@ -101,9 +101,8 @@ export function ExpenseForm({ id, kind: initialKind }: { id: string | null; kind
   }
 
   const parsed = parseAmount(amount);
-  const generatedBy = existingExpense?.recurringId
-    ? recurring?.find((r) => r.id === existingExpense.recurringId)
-    : undefined;
+  const generatedById = (isIncome ? existingIncome : existingExpense)?.recurringId;
+  const generatedBy = generatedById ? recurring?.find((r) => r.id === generatedById) : undefined;
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
