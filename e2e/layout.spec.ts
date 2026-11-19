@@ -253,7 +253,7 @@ function trackErrors(page: Page) {
 async function openDemo(page: Page) {
   await page.goto('./');
   await page.getByRole('button', { name: msg('welcome.demo') }).click();
-  await expect(page.getByText(msg('home.today')).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(msg('home.spentMonth')).first()).toBeVisible({ timeout: 15_000 });
   // Asegura que la app está de verdad en el idioma del proyecto (no en el de por defecto).
   await expect(page.locator('html')).toHaveAttribute('lang', projectLang());
   await settle(page);

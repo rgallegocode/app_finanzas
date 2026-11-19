@@ -55,7 +55,7 @@ async function openDemo() {
     </SessionProvider>,
   );
   await user.click(await screen.findByRole('button', { name: 'Probar la demo' }));
-  await screen.findByText(/puedes gastar/i, {}, { timeout: 5000 });
+  await screen.findByText('Gastado este mes', {}, { timeout: 5000 });
   return user;
 }
 
@@ -126,10 +126,15 @@ describe('App (modo demo)', () => {
   it('un cobro de recurrente hoy no se come el cupo de hoy', async () => {
     await openDemo();
     await screen.findByRole('region', { name: 'Gastado este mes' });
-    const total = () =>
-      screen.getByRole('region', { name: 'Gastado este mes' }).querySelector('.today-amount')
-        ?.textContent ?? '0';
-    const before = cents(total());
+    // Cupo de hoy con signo: según el día, la demo puede ir ya pasada («Hoy te has pasado X»).
+    const total = () => {
+      const p = screen
+        .getByRole('region', { name: 'Gastado este mes' })
+        .querySelector('.today-left');
+      const value = cents(p?.textContent ?? '0');
+      return p?.classList.contains('status-over') ? -value : value;
+    };
+    const before = total();
     const db = new FinanzasDB(DB_NAMES.demo, false);
     const today = todayISO();
     await db.expenses.put({
@@ -143,12 +148,11 @@ describe('App (modo demo)', () => {
       updatedAt: `${today}T08:00:00.000Z`,
       deleted: false,
     });
-    await waitFor(() => expect(cents(total())).not.toBe(before));
+    await waitFor(() => expect(total()).not.toBe(before));
     // El euro sale del mes y se reparte entre los días que quedan; no se resta entero de hoy.
-    // (Si se restara de hoy, bajaría 1 € o hasta 0 si quedaba menos: por eso el mínimo.)
-    const drop = before - cents(total());
-    expect(drop).toBeGreaterThanOrEqual(0);
-    expect(drop).toBeLessThan(Math.min(100, before));
+    const drop = before - total();
+    expect(drop).toBeGreaterThan(0);
+    expect(drop).toBeLessThan(100);
   });
 
   it('con objetivo pero sin ingresos ni presupuesto, pide apuntar ingresos', async () => {
