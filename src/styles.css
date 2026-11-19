@@ -105,6 +105,15 @@ select {
   font: inherit;
   color: inherit;
 }
+/* Al enfocar una casilla con letra de menos de 16px, el móvil (Safari en iPhone) amplía la página
+   y hay que deshacer el zoom a mano. Las casillas nunca bajan de 16px aunque su contenedor use
+   letra más pequeña (las clases con tamaño propio, como el importe, siguen mandando). Junto con
+   maximum-scale=1 del viewport, que en iOS evita ese zoom sin impedir ampliar con dos dedos. */
+input,
+select,
+textarea {
+  font-size: max(16px, 1em);
+}
 button {
   cursor: pointer;
 }
@@ -253,7 +262,7 @@ p {
   flex-shrink: 0;
 }
 /* Todos los meses en la misma celda: el ancho es el del más largo. */
-.month-label > span {
+.month-button > span {
   grid-area: 1 / 1;
   min-width: 0;
   overflow: hidden;
@@ -274,6 +283,65 @@ p {
   text-align: center;
   text-transform: capitalize;
   white-space: nowrap;
+}
+/* El mes es un botón que abre la rejilla de meses: sin aspecto de botón, con la letra del título. */
+.month-button {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+}
+.month-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.month-grid-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.year-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.year-label {
+  min-width: 4ch;
+  text-align: center;
+  font-family: var(--font-figures);
+  font-size: 1.3rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.month-cell {
+  min-height: 48px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-transform: capitalize;
+  font-weight: 600;
+}
+.month-cell.current {
+  border-color: var(--border-strong);
+}
+.month-cell.selected {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
 }
 /* Con la nube de sincronización hay dos botones a la derecha: no compensamos solo uno. */
 .topbar-center:has(+ .topbar-actions > :nth-child(2)) {
@@ -391,6 +459,13 @@ p {
 .hint {
   font-size: 0.85rem;
   color: var(--text-muted);
+}
+/* Balance de la búsqueda: en su propia línea, bajo el número de resultados y los totales. */
+.search-balance {
+  display: block;
+  margin-top: 2px;
+  color: var(--text);
+  font-weight: 600;
 }
 
 /* ===== Instalar la app ===== */

@@ -20,6 +20,7 @@ import { InstallSteps } from '../components/InstallApp';
 import { Sheet } from '../components/Sheet';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { TopBar } from '../components/TopBar';
+import { localizedCategory } from '../data/defaults';
 import { allLiveExpenses } from '../data/repo';
 import { expensesToCsv, incomesToCsv, investmentOpsToCsv } from '../lib/csv';
 import { todayISO } from '../lib/dates';
@@ -39,7 +40,7 @@ export function Settings() {
   const [installOpen, setInstallOpen] = useState(false);
 
   const exportCsv = async () => {
-    const all = await db.categories.toArray();
+    const all = (await db.categories.toArray()).map((c) => localizedCategory(c));
     const csv = expensesToCsv(
       await allLiveExpenses(db),
       all,

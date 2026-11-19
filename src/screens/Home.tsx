@@ -30,7 +30,12 @@ import { expenseRecurring, nextCharges } from '../domain/schedule';
 import { searchExpenses, searchIncomes } from '../domain/search';
 import type { MessageKey } from '../i18n';
 import { nextChargeText } from '../app/recurringText';
-import { groupMovementsByDay, sumAmounts, totalsByCategory } from '../domain/stats';
+import {
+  groupMovementsByDay,
+  groupMovementsByMonth,
+  sumAmounts,
+  totalsByCategory,
+} from '../domain/stats';
 import type { MonthKey } from '../domain/types';
 import { monthOf, todayISO } from '../lib/dates';
 
@@ -107,13 +112,18 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
     todaySpent: sumAmounts(list.filter((e) => e.date === today && !e.recurringId)),
   });
 
-  const results = searching && showExpenses ? searchExpenses(all ?? [], query, lookup) : [];
+  // Al buscar no se recorta: los totales y el balance cuentan todo lo que coincide.
+  const results =
+    searching && showExpenses ? searchExpenses(all ?? [], query, lookup, Infinity) : [];
   const incomeResults =
-    searching && showIncomes ? searchIncomes(allIncomes ?? [], query, lookup) : [];
+    searching && showIncomes ? searchIncomes(allIncomes ?? [], query, lookup, Infinity) : [];
   const found = results.length + incomeResults.length;
-  // El filtro solo afecta a la lista: el resumen del mes sigue contando todo.
+  const foundSpent = sumAmounts(results);
+  const foundEarned = sumAmounts(incomeResults);
+  // El filtro solo afecta a la lista: el resumen del mes sigue contando todo. Los resultados de
+  // búsqueda se agrupan por mes (de todos los meses), los del mes por día.
   const { days, total } = searching
-    ? groupMovementsByDay(results, incomeResults)
+    ? { days: groupMovementsByMonth(results, incomeResults), total: found }
     : groupMovementsByDay(
         showExpenses ? list : [],
         showIncomes ? incomeList : [],
@@ -308,7 +318,21 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
           {searching ? (
             <p className="hint" role="status">
               {found > 0 ? (
-                t('search.results', { n: found })
+                <>
+                  {t('search.results', { n: found })}
+                  {showExpenses && results.length > 0 && (
+                    <> · {t('search.spent', { amount: fmt.money(foundSpent) })}</>
+                  )}
+                  {showIncomes && incomeResults.length > 0 && (
+                    <> · {t('search.earned', { amount: fmt.money(foundEarned) })}</>
+                  )}
+                  {filter === 'all' && (
+                    <span className="search-balance">
+                      {t('search.balance')}{' '}
+                      <span className="amount">{fmt.signedMoney(foundEarned - foundSpent)}</span>
+                    </span>
+                  )}
+                </>
               ) : (
                 <>
                   {t(filterInfo.noMatch, { query: query.trim() })}
@@ -333,7 +357,7 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
           ) : (
             loaded && total === 0 && <p className="empty">{t(filterInfo.empty)}</p>
           )}
-          <MovementList days={days} lookup={lookup} />
+          <MovementList days={days} lookup={lookup} byMonth={searching} />
           {!searching && shown < total && (
             <button
               type="button"

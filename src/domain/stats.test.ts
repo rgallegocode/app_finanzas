@@ -7,6 +7,7 @@ import {
   daysLeftInMonth,
   groupByDay,
   groupMovementsByDay,
+  groupMovementsByMonth,
   savings,
 } from './stats';
 import type { Category, Expense, Income } from './types';
@@ -211,5 +212,22 @@ describe('daysLeftInMonth', () => {
     expect(daysLeftInMonth('2026-11', '2026-11-30')).toBe(1);
     expect(daysLeftInMonth('2026-10', '2026-11-13')).toBeNull();
     expect(daysLeftInMonth('2026-12', '2026-11-13')).toBe(31);
+  });
+});
+
+describe('groupMovementsByMonth', () => {
+  it('agrupa por mes con lo gastado e ingresado de cada uno', () => {
+    const months = groupMovementsByMonth(
+      [
+        exp('a', '2026-11-20', 500, 'x'),
+        exp('b', '2026-11-02', 300, 'x'),
+        exp('c', '2026-09-15', 100, 'x'),
+      ],
+      [inc('n', '2026-11-01', 200000)],
+    );
+    expect(months.map((m) => m.date)).toEqual(['2026-11', '2026-09']);
+    expect(months[0]).toMatchObject({ spent: 800, earned: 200000 });
+    expect(months[0]!.items.map((m) => m.item.id)).toEqual(['a', 'b', 'n']);
+    expect(months[1]).toMatchObject({ spent: 100, earned: 0 });
   });
 });
