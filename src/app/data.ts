@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useSyncExternalStore } from 'react';
-import { UNKNOWN_CATEGORY } from '../data/defaults';
+import { localizedCategory, UNKNOWN_CATEGORY } from '../data/defaults';
 import type {
   Budget,
   Category,
@@ -28,9 +28,9 @@ export function useCategories(kind: CategoryKind = 'expense'): Category[] | unde
   const db = useDb();
   return useLiveQuery(
     async () =>
-      (await db.categories.orderBy('order').toArray()).filter(
-        (c) => !c.deleted && (c.kind ?? 'expense') === kind,
-      ),
+      (await db.categories.orderBy('order').toArray())
+        .filter((c) => !c.deleted && (c.kind ?? 'expense') === kind)
+        .map((c) => localizedCategory(c)),
     [db, kind],
   );
 }
@@ -38,7 +38,7 @@ export function useCategories(kind: CategoryKind = 'expense'): Category[] | unde
 export function useCategoryLookup(): (id: string) => Category {
   const db = useDb();
   const all = useLiveQuery(() => db.categories.toArray(), [db]) ?? [];
-  const map = new Map(all.filter((c) => !c.deleted).map((c) => [c.id, c]));
+  const map = new Map(all.filter((c) => !c.deleted).map((c) => [c.id, localizedCategory(c)]));
   return (id) => map.get(id) ?? { ...UNKNOWN_CATEGORY, id, name: t('common.noCategory') };
 }
 

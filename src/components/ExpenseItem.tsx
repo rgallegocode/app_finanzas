@@ -10,11 +10,14 @@ const DELETE_THRESHOLD = 96;
 export function ExpenseItem({
   expense,
   category,
+  dateLabel,
   onOpen,
   onDelete,
 }: {
   expense: Expense;
   category: Category;
+  /** Día del movimiento, cuando la lista no va agrupada por día (resultados de búsqueda). */
+  dateLabel?: string;
   onOpen: () => void;
   onDelete: () => void;
 }) {
@@ -23,7 +26,7 @@ export function ExpenseItem({
     <MovementRow
       icon={<CategoryIcon category={category} />}
       title={label}
-      sub={expense.note ? category.name : undefined}
+      sub={joinSub(dateLabel, expense.note ? category.name : undefined)}
       badge={
         expense.recurringId ? <Repeat className="recurring-badge" size={16} aria-hidden /> : null
       }
@@ -42,11 +45,13 @@ export function ExpenseItem({
 export function IncomeItem({
   income,
   category,
+  dateLabel,
   onOpen,
   onDelete,
 }: {
   income: Income;
   category: Category | null;
+  dateLabel?: string;
   onOpen: () => void;
   onDelete: () => void;
 }) {
@@ -64,7 +69,7 @@ export function IncomeItem({
         )
       }
       title={label}
-      sub={income.note && category ? category.name : undefined}
+      sub={joinSub(dateLabel, income.note && category ? category.name : undefined)}
       badge={
         income.recurringId ? <Repeat className="recurring-badge" size={16} aria-hidden /> : null
       }
@@ -75,6 +80,10 @@ export function IncomeItem({
       onDelete={onDelete}
     />
   );
+}
+
+function joinSub(...parts: (string | undefined)[]): string | undefined {
+  return parts.filter(Boolean).join(' · ') || undefined;
 }
 
 function MovementRow({

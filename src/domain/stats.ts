@@ -169,6 +169,27 @@ export function groupMovementsByDay(
   return { days: days.filter((d) => d.items.length > 0), total: all.length };
 }
 
+/**
+ * Movimientos agrupados por mes (para los resultados de búsqueda), del más reciente al más
+ * antiguo. Cada grupo usa `date` = MonthKey y suma lo gastado e ingresado ese mes.
+ */
+export function groupMovementsByMonth(expenses: Expense[], incomes: Income[]): MovementDay[] {
+  const { days } = groupMovementsByDay(expenses, incomes);
+  const months: MovementDay[] = [];
+  for (const d of days) {
+    const key = monthOf(d.date);
+    let m = months[months.length - 1];
+    if (!m || m.date !== key) {
+      m = { date: key, items: [], spent: 0, earned: 0 };
+      months.push(m);
+    }
+    m.items.push(...d.items);
+    m.spent += d.spent;
+    m.earned += d.earned;
+  }
+  return months;
+}
+
 /** Días que quedan del mes contando hoy; null si el mes ya pasó. */
 export function daysLeftInMonth(month: MonthKey, today: ISODate): number | null {
   const [y, m] = month.split('-').map(Number);

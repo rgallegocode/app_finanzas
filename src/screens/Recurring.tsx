@@ -154,8 +154,13 @@ export function Recurring() {
                     {!ended && left !== null && (
                       <span className="expense-sub">
                         {left === 1
-                          ? t('recurring.installmentsLeftOne', { date: fmt.date(r.endDate) })
-                          : t('recurring.installmentsLeft', {
+                          ? t(
+                              income ? 'recurring.incomesLeftOne' : 'recurring.installmentsLeftOne',
+                              {
+                                date: fmt.date(r.endDate),
+                              },
+                            )
+                          : t(income ? 'recurring.incomesLeft' : 'recurring.installmentsLeft', {
                               n: left,
                               date: fmt.date(r.endDate),
                             })}
@@ -271,7 +276,8 @@ function RecurringForm({
     const cents = parseAmount(amount);
     if (!name.trim()) return setError(t('recurring.invalidName'));
     if (!cents || cents <= 0) return setError(t('add.invalidAmount'));
-    if (endDate && endDate < (startDate || today)) return setError(t('recurring.invalidEndDate'));
+    if (endDate && endDate < (startDate || today))
+      return setError(t(isIncome ? 'recurring.invalidEndDateIncome' : 'recurring.invalidEndDate'));
     const day =
       frequency === 'weekly'
         ? Math.min(7, Math.max(1, chargeDay))
@@ -393,14 +399,14 @@ function RecurringForm({
         ) : (
           <label className="field">
             <span>{t(isIncome ? 'recurring.incomeDay' : 'recurring.chargeDay')}</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={31}
-              value={chargeDay}
-              onChange={(e) => setChargeDay(Number(e.target.value))}
-            />
+            {/* Lista cerrada del 1 al 31: con un campo numérico se podía dejar vacío o en 0. */}
+            <select value={chargeDay} onChange={(e) => setChargeDay(Number(e.target.value))}>
+              {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
           </label>
         )}
         <label className="field grow">
@@ -425,7 +431,7 @@ function RecurringForm({
           </span>
         </label>
         <label className="field grow">
-          <span>{t('recurring.endDate')}</span>
+          <span>{t(isIncome ? 'recurring.endDateIncome' : 'recurring.endDate')}</span>
           <input
             type="date"
             value={endDate}
@@ -434,7 +440,7 @@ function RecurringForm({
           />
         </label>
       </div>
-      <p className="hint">{t('recurring.endDateHint')}</p>
+      {!isIncome && <p className="hint">{t('recurring.endDateHint')}</p>}
       <label className="check">
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
         <span>{t('recurring.active')}</span>

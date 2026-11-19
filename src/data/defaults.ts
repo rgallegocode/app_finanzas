@@ -166,6 +166,23 @@ function translated(categories: Category[], lang: Language): Category[] {
   return categories.map((c) => ({ ...c, name: CATEGORY_NAMES_EN[c.id] ?? c.name }));
 }
 
+const CATEGORY_NAMES_ES: Record<string, string> = Object.fromEntries(
+  [...DEFAULT_CATEGORIES, ...DEFAULT_INCOME_CATEGORIES].map((c) => [c.id, c.name]),
+);
+
+/**
+ * Nombre de una categoría inicial en el idioma de la interfaz mientras nadie la haya tocado
+ * (updatedAt = BASELINE_TIMESTAMP). Las iniciales se crean en el idioma del primer arranque
+ * (inglés por defecto), así que sin esto quien cambia a español las seguiría viendo en inglés, y
+ * en cada dispositivo se ven en su idioma. En cuanto el usuario la edita, se guarda lo que ve y
+ * desde ahí se respeta su nombre. Solo afecta a cómo se muestra: no escribe nada.
+ */
+export function localizedCategory(c: Category, lang: Language = currentLanguage): Category {
+  if (c.updatedAt !== BASELINE_TIMESTAMP) return c;
+  const name = (lang === 'es' ? CATEGORY_NAMES_ES : CATEGORY_NAMES_EN)[c.id];
+  return name && name !== c.name ? { ...c, name } : c;
+}
+
 /**
  * Paleta «Libreta de cuentas» para categorías e inversiones nuevas: ocre, salvia, teja, ciruela,
  * pizarra, oliva, arcilla, petróleo, frambuesa, carbón, cobalto, violeta, hierba, índigo,

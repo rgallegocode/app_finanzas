@@ -8,13 +8,18 @@ import type { Category } from '../domain/types';
 import { addDays, todayISO } from '../lib/dates';
 import { ExpenseItem, IncomeItem } from './ExpenseItem';
 
-/** Lista de movimientos agrupados por día, con el total gastado (e ingresado) de cada día. */
+/**
+ * Lista de movimientos agrupados por día, con el total gastado (e ingresado) de cada día. Con
+ * `byMonth`, cada grupo es un mes (`date` = MonthKey) y cada fila lleva su día.
+ */
 export function MovementList({
   days,
   lookup,
+  byMonth = false,
 }: {
   days: MovementDay[];
   lookup: (id: string) => Category;
+  byMonth?: boolean;
 }) {
   const db = useDb();
   const toast = useToast();
@@ -22,11 +27,14 @@ export function MovementList({
   const yesterday = addDays(today, -1);
 
   const dayLabel = (date: string) =>
-    date === today
-      ? t('common.today')
-      : date === yesterday
-        ? t('common.yesterday')
-        : fmt.dayHeading(date);
+    byMonth
+      ? fmt.month(date)
+      : date === today
+        ? t('common.today')
+        : date === yesterday
+          ? t('common.yesterday')
+          : fmt.dayHeading(date);
+  const rowDate = (date: string) => (byMonth ? fmt.dayHeading(date) : undefined);
 
   return (
     <>
@@ -38,7 +46,9 @@ export function MovementList({
               {d.earned > 0 && (
                 <span
                   className="amount earned"
-                  aria-label={t('home.dayEarned', { amount: fmt.money(d.earned) })}
+                  aria-label={t(byMonth ? 'home.monthEarned' : 'home.dayEarned', {
+                    amount: fmt.money(d.earned),
+                  })}
                 >
                   +{fmt.money(d.earned)}
                 </span>
@@ -46,7 +56,9 @@ export function MovementList({
               {d.spent > 0 && (
                 <span
                   className="amount"
-                  aria-label={t('home.dayTotal', { amount: fmt.money(d.spent) })}
+                  aria-label={t(byMonth ? 'home.monthTotal' : 'home.dayTotal', {
+                    amount: fmt.money(d.spent),
+                  })}
                 >
                   {fmt.money(d.spent)}
                 </span>
@@ -60,6 +72,7 @@ export function MovementList({
                   key={m.item.id}
                   expense={m.item}
                   category={lookup(m.item.categoryId)}
+                  dateLabel={rowDate(m.item.date)}
                   onOpen={() => navigate(ROUTES.edit(m.item.id))}
                   onDelete={() => {
                     const e = m.item;
@@ -75,6 +88,7 @@ export function MovementList({
                   key={m.item.id}
                   income={m.item}
                   category={m.item.categoryId ? lookup(m.item.categoryId) : null}
+                  dateLabel={rowDate(m.item.date)}
                   onOpen={() => navigate(ROUTES.editIncome(m.item.id))}
                   onDelete={() => {
                     const i = m.item;
