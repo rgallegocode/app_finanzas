@@ -67,7 +67,7 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'auth-server/**/*.test.ts'],
     // Los tests de interfaz buscan los textos en español.
     env: { VITE_DEFAULT_LANG: 'es' },
   },

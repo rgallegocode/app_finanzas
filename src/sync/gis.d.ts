@@ -24,6 +24,24 @@ declare namespace google.accounts.oauth2 {
     error_callback?: (error: ClientConfigError) => void;
     login_hint?: string;
   }): TokenClient;
+  interface CodeResponse {
+    code?: string;
+    scope?: string;
+    error?: string;
+    error_description?: string;
+  }
+  interface CodeClient {
+    requestCode(): void;
+  }
+  function initCodeClient(config: {
+    client_id: string;
+    scope: string;
+    ux_mode?: 'popup' | 'redirect';
+    callback: (response: CodeResponse) => void;
+    error_callback?: (error: ClientConfigError) => void;
+    login_hint?: string;
+    select_account?: boolean;
+  }): CodeClient;
   function hasGrantedAllScopes(response: TokenResponse, scope: string): boolean;
   function revoke(token: string, done?: () => void): void;
 }

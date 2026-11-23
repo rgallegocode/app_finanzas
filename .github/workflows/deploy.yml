@@ -35,6 +35,8 @@ jobs:
           # Variable del repositorio (Settings → Secrets and variables → Actions → Variables).
           # Sin ella la app se publica igualmente y funciona en modo demo.
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          # Opcional: servicio de renovación del permiso (auth-server/). Sin él, el token dura 1 hora.
+          VITE_AUTH_SERVER_URL: ${{ vars.VITE_AUTH_SERVER_URL }}
       # Los precios de las inversiones (rama `precios`, workflow prices.yml) se sirven junto a la
       # app: raw.githubusercontent.com no funciona con repositorios privados.
       - name: Incluir los precios publicados
