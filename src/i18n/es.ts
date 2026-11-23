@@ -10,7 +10,7 @@ export const es = {
   'welcome.p1': 'Apunta un gasto en menos de 5 segundos y mira en qué se va tu dinero cada mes.',
   'welcome.p2': 'Controla tus gastos periódicos y ponte un presupuesto por categoría.',
   'welcome.p3':
-    'Tus datos se guardan en una hoja de cálculo de tu propio Google Drive: no hay servidor y nadie más puede verlos, ni siquiera quien hizo la app.',
+    'Tus datos se guardan en una hoja de cálculo de tu propio Google Drive: no pasan por ningún servidor y nadie más puede verlos, ni siquiera quien hizo la app.',
   'welcome.signIn': 'Entrar con Google',
   'welcome.demo': 'Probar la demo',
   'welcome.privacy': 'Política de privacidad',

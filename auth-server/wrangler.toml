@@ -1,0 +1,13 @@
+# Servicio de renovación del permiso de Google. Instrucciones en auth-server/README.md.
+name = "ducado-auth"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Orígenes desde los que la app puede llamar al servicio, separados por comas.
+ALLOWED_ORIGINS = "https://rgallegocode.github.io,http://localhost:5173"
+
+[[kv_namespaces]]
+binding = "TOKENS"
+# Sale de: npx wrangler kv namespace create TOKENS
+id = "PEGA_AQUI_EL_ID_DEL_KV"

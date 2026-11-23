@@ -8,7 +8,7 @@ export const en: Messages = {
   'welcome.p1': 'Log an expense in under 5 seconds and see where your money goes every month.',
   'welcome.p2': 'Keep recurring bills under control and set a budget for each category.',
   'welcome.p3':
-    'Your data lives in a spreadsheet in your own Google Drive: there is no server and nobody else can see it, not even the person who built the app.',
+    'Your data lives in a spreadsheet in your own Google Drive: it never goes through a server and nobody else can see it, not even the person who built the app.',
   'welcome.signIn': 'Sign in with Google',
   'welcome.demo': 'Try the demo',
   'welcome.privacy': 'Privacy policy',

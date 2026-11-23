@@ -232,7 +232,14 @@ In [Google Cloud Console](https://console.cloud.google.com/):
 </details>
 
 <details>
-<summary><b>3. Locally with sign-in</b></summary>
+<summary><b>3. Optional: no Google window every hour</b></summary>
+
+Google only gives a browser one-hour tokens, and renewing one briefly opens Google's window. The tiny Cloudflare Worker in [`auth-server/`](auth-server/README.md) holds an encrypted refresh token so the app gets new tokens silently: users sign in once and never see that window again. Setup steps are in [auth-server/README.md](auth-server/README.md); without it the app works as before.
+
+</details>
+
+<details>
+<summary><b>4. Locally with sign-in</b></summary>
 
 ```bash
 cp .env.example .env.local   # paste your VITE_GOOGLE_CLIENT_ID
@@ -248,7 +255,7 @@ npm run dev
 
 - A static site on GitHub Pages: your browser talks **directly** to Google.
 - Only the `drive.file` scope: the app sees **just the sheet it creates**.
-- No analytics, no tracking cookies, no third parties.
+- No analytics, no tracking cookies, no third parties. The optional token-renewal Worker only handles Google sign-in tokens (stored encrypted), never your data.
 - Full policy (English and Spanish): [/privacidad](https://rgallegocode.github.io/app_finanzas/privacidad).
 
 ## Contributing
