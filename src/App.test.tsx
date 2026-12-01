@@ -43,7 +43,18 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
+
+/**
+ * Fija la fecha a mitad de mes (solo Date; los temporizadores siguen siendo reales) para los tests
+ * que dependen del día: el día 1 la demo apenas tiene gastos y el último día no quedan más días
+ * entre los que repartir.
+ */
+function midMonth() {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 5, 15, 12));
+}
 
 async function openDemo() {
   const user = userEvent.setup();
@@ -114,6 +125,7 @@ describe('App (modo demo)', () => {
   });
 
   it('Inicio enseña 4 categorías y se puede desplegar el resto', async () => {
+    midMonth();
     const user = await openDemo();
     const region = await screen.findByRole('region', { name: 'Por categoría' });
     expect(within(region).getAllByRole('listitem')).toHaveLength(4);
@@ -124,6 +136,7 @@ describe('App (modo demo)', () => {
   });
 
   it('un cobro de recurrente hoy no se come el cupo de hoy', async () => {
+    midMonth();
     await openDemo();
     await screen.findByRole('region', { name: 'Gastado este mes' });
     // Cupo de hoy con signo: según el día, la demo puede ir ya pasada («Hoy te has pasado X»).
